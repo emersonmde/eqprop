@@ -1,0 +1,33 @@
+{
+  "revision": "B.1",
+  "source_commit": "f1ba7cce7b5f01f769748a7b97b53a0ac5d654af",
+  "source_has_uncommitted_changes": false,
+  "kicad_version": "9.0.7",
+  "files": {
+    "cad/eqprop-xor/EqProp.kicad_sym": "2150d1df6abeafdb9e20f707f63dc28117ae6dedc8663eb8b8554d57ecba815f",
+    "cad/eqprop-xor/EqProp.pretty/USB4085_Edge.kicad_mod": "e99f384347d1782313764b932932e58fa07e331a1cb7ca4c6936c67cda3d751f",
+    "cad/eqprop-xor/activation.kicad_sch": "6bf8b5685c68aa87814eb5c9dbfdeeb0816660e2163912c2b84cd2c0db279e58",
+    "cad/eqprop-xor/eqprop-xor.kicad_dru": "181acc5ed3ff235827ab1b1dfa48dbc9193ee4bd20ed8308635377964b1fe281",
+    "cad/eqprop-xor/eqprop-xor.kicad_pcb": "60ec5c4fcffe9e785661c637bcf0e1e1086f0bf08a274c63b7c7656ddfb61dbf",
+    "cad/eqprop-xor/eqprop-xor.kicad_sch": "d5ac11b18c6e90c4005884acbc51d6998fbdaae87a7b1e93bc07b1d4aa7267c6",
+    "cad/eqprop-xor/fp-lib-table": "e0167e431eafe1ca3140e9fd21cc5bf7bf4d27ac65351ad521b6600a925f0e93",
+    "cad/eqprop-xor/inputs.kicad_sch": "861dbce4cec8bf565a108965129e4df87fafbe66ea10473e270593cf31af3ff8",
+    "cad/eqprop-xor/io.kicad_sch": "d2836390543dfea3884f1085a734178b23a2a40cf08f53c7f8339a3afd8d1a2e",
+    "cad/eqprop-xor/measurement.kicad_sch": "cfdd6fedc1055e1faffbfa7c1a0534ee0a7c40bfd226318cd1bf1ced226d8edb",
+    "cad/eqprop-xor/nudge.kicad_sch": "b937dcffd158cea2db171642f3a1e11ac7b5a6e7a927b7003bb349962688614c",
+    "cad/eqprop-xor/power.kicad_sch": "b8b502b35a4c580cfe5e4d55318733a2894d2f4e138d06e991e4b0cd27049eda",
+    "cad/eqprop-xor/references.kicad_sch": "c7afbff1b84a1a68903e1b867f4c253a3adb382db1dde5f21dc22ce0e9c10296",
+    "cad/eqprop-xor/sym-lib-table": "5523a15783d81e34611a31d04c8ed5e8818212e2de28ed9efe8bf4d7e5592263",
+    "cad/eqprop-xor/weights.kicad_sch": "63f0e5354b65ea58b5fe3d99dcae3a9be6a57c22dd5ae5605c9ce7b40738ad2e",
+    "docs/bom-pcbway.csv": "6794bdf5c1368badc7516ab70c0e095670123f835b6d7a22be5c7256541bc6eb"
+  },
+  "project_settings": {
+    "board.design_settings.rules": "4679f15b53835e9c6072de804653a2066e1e9e9f9c14ce92ad10ff54dd100be4",
+    "board.design_settings.track_widths": "5f3f534117feb76bdedaac333fa180f0d78721e9929d098db3f6ffee8df02ea0",
+    "board.design_settings.via_dimensions": "8a10620edef5fe139181a0667863ea53baf20c9770946bd149a1c3ef16a2708c",
+    "board.design_settings.diff_pair_dimensions": "656d5f62e7df21381efac80fbc298f82838f489d48e329c10bbd5b846750e16b",
+    "net_settings.classes": "694d2c246b69a9c1a1abcd1b6e4bbc581e8e08c05b4d4d8eec76da37924500eb",
+    "net_settings.netclass_patterns": "0eb4f123ee7ac2acfb15558ed34cd89ee47922809e4df12f88d02079dbaf3e6f",
+    "net_settings.netclass_assignments": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  }
+}

@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from generate_bom import FIELDS, bom_rows, write_bom
+import release_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,9 +23,13 @@ def main():
     args = parser.parse_args()
     out = args.output.resolve()
     archive = out.parent / 'pcbway-gerbers.zip'
-    if out.exists() or archive.exists():
-        parser.error('Output directory or Gerber archive already exists; use a fresh destination.')
-    subprocess.run([args.kicad_cli, 'version'], check=True, capture_output=True)
+    # PCBWay accepts one supporting attachment per assembly quote, so the
+    # drawings and schematic go together in one archive.
+    support_archive = out.parent / 'assembly-support.zip'
+    if out.exists() or archive.exists() or support_archive.exists():
+        parser.error('Output directory or an archive already exists; use a fresh destination.')
+    kicad_version = subprocess.run([args.kicad_cli, 'version'], check=True,
+                                   capture_output=True, text=True).stdout.strip()
     out.mkdir(parents=True)
     cad = ROOT / 'cad/eqprop-xor'
     pcb, sch = str(cad / 'eqprop-xor.kicad_pcb'), str(cad / 'eqprop-xor.kicad_sch')
@@ -111,13 +116,23 @@ def main():
         'SW3 is not washable; confirm assembly cleaning/installation sequence.\n'
         'Confirm Nano/header handling, sourcing, DFM and placement/polarity preview.\n'
         'Upload only the adjacent pcbway-gerbers.zip for the bare PCB quote.\n'
-        'BOM, positions and drawings are for assembly. No order is implied.\n')
+        'For assembly upload bom-pcbway.csv, positions-smd.csv and the adjacent\n'
+        'assembly-support.zip (both drawings and the schematic). No order is implied.\n')
     hashes = {str(p.relative_to(cad)): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in cad.rglob('*') if p.is_file() and
               (p.suffix in ['.kicad_sch', '.kicad_pcb', '.kicad_pro', '.kicad_dru',
                             '.kicad_sym', '.kicad_mod', '.json'] or p.name.endswith('lib-table'))
               and '-backups' not in str(p) and not p.name.startswith('_autosave-')}
     (out / 'source-hashes.json').write_text(json.dumps(hashes, indent=2) + '\n')
+    # Fingerprint for a fab/<revision>/ release folder (see fab/B.1/README.md).
+    git = lambda *a: subprocess.run(['git', '-C', str(ROOT), *a], capture_output=True,
+                                    text=True).stdout.strip()
+    dirty = bool(git('status', '--porcelain', '--', 'cad', release_sources.SOURCE_BOM))
+    (out / 'release-sources.json').write_text(json.dumps({
+        'source_commit': git('rev-parse', 'HEAD') or None,
+        'source_has_uncommitted_changes': dirty,
+        'kicad_version': kicad_version,
+        **release_sources.fingerprint(ROOT)}, indent=2) + '\n')
     (out / 'validation-summary.json').write_text(json.dumps({
         'connected_pins': len(expected), 'fitted_parts': len(fitted),
         'smd_positions': len(positions), 'erc_drc_parity_clean': True}, indent=2) + '\n')
@@ -125,15 +140,21 @@ def main():
         for p in sorted((out / 'gerbers').iterdir()):
             if p.is_file():
                 z.write(p, p.name)
-    with zipfile.ZipFile(archive) as z:
-        if z.testzip() is not None:
-            raise RuntimeError('Gerber archive failed integrity check')
+    with zipfile.ZipFile(support_archive, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name in ['assembly-top.svg', 'assembly-bottom.svg', 'schematic.pdf']:
+            z.write(out / name, name)
+    for path in [archive, support_archive]:
+        with zipfile.ZipFile(path) as z:
+            if z.testzip() is not None:
+                raise RuntimeError(f'{path.name} failed integrity check')
     (out / 'SHA256SUMS.txt').write_text(''.join(
         hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + str(p.relative_to(out)) + '\n'
         for p in sorted(out.rglob('*')) if p.is_file() and p.name != 'SHA256SUMS.txt'))
     with (out / 'SHA256SUMS.txt').open('a') as f:
-        f.write(hashlib.sha256(archive.read_bytes()).hexdigest() + '  ../pcbway-gerbers.zip\n')
-    print(f'Validated B.1 export: {out}\nBare-PCB archive: {archive}')
+        for path in [archive, support_archive]:
+            f.write(hashlib.sha256(path.read_bytes()).hexdigest() + f'  ../{path.name}\n')
+    print(f'Validated B.1 export: {out}\nBare-PCB archive: {archive}\n'
+          f'Assembly support archive: {support_archive}')
 
 
 if __name__ == '__main__':

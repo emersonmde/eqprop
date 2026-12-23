@@ -1,0 +1,40 @@
+References,Quantity,Value,Footprint,Manufacturer part number,Tolerance / rating,Datasheet,Assembly notes
+"C1, C32, C4, C6, C8, C9",6,1uF,Capacitor_SMD:C_0805_2012Metric,C0805C105K4RACTU,"10%, X7R, 16V",https://search.kemet.com/component-documentation/download/specsheet/C0805C105K4RACTU,Top-side SMD
+"C10, C11, C27, C28",4,1nF,Capacitor_SMD:C_0805_2012Metric,C0805C102J5GACTU,"5%, C0G, 50V",https://search.kemet.com/component-documentation/download/specsheet/C0805C102J5GACTU,Top-side SMD
+"C12, C13, C30",3,10uF,Capacitor_SMD:C_0805_2012Metric,C0805C106K8PACTU,"10%, X5R, 10V",https://search.kemet.com/component-documentation/download/specsheet/C0805C106K8PACTU,Top-side SMD
+"C14, C15, C16, C17, C18, C19, C2, C20, C21, C22, C23, C24, C25, C26, C3, C31, C5, C7",18,100nF,Capacitor_SMD:C_0805_2012Metric,C0805C104K5RACTU,"10%, X7R, 50V",https://search.kemet.com/component-documentation/download/specsheet/C0805C104K5RACTU,Top-side SMD
+C29,1,10nF,Capacitor_SMD:C_0805_2012Metric,C0805C103K5RACTU,"10%, X7R, 50V",https://search.kemet.com/component-documentation/download/specsheet/C0805C103K5RACTU,Top-side SMD
+"D1, D2, D3, D4",4,BAT42W-G3-08,Diode_SMD:D_SOD-123,BAT42W-G3-08,,https://www.vishay.com/docs/86405/bat42w-g.pdf,Top-side SMD
+"D_GRN1, D_GRN2, D_PWR1",3,Green low-current 3mm,LED_THT:LED_D3.0mm,WP710A10LZGCK,,https://www.kingbrightusa.com/images/catalog/SPEC/WP710A10LZGCK.pdf,Through-hole assembly
+F1,1,250mA PTC,Fuse:Fuse_1206_3216Metric,MF-NSMF025X-2,,https://www.bourns.com/docs/product-datasheets/mf-nsmf.pdf,Top-side SMD
+J1,1,USB_C_Receptacle_USB2.0_14P,EqProp:USB4085_Edge,USB4085-GF-A,,https://gct.co/connector/usb4085,Through-hole assembly
+"R1, R2, R_H2, R_H6",4,10k,Resistor_SMD:R_0805_2012Metric,TNPW080510K0BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R10, R11, R12, R13, R14, R15, R7, R8, R9, R_HYS1, R_SW1, R_SW2",12,10k,Resistor_SMD:R_0805_2012Metric,CRCW080510K0FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"R16, R17, R18, R19",4,0,Resistor_SMD:R_0805_2012Metric,CRCW08050000Z0EA,Jumper; 0 ohm jumper; see manufacturer current rating,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"R20, R21",2,4.7k,Resistor_SMD:R_0805_2012Metric,CRCW08054K70FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"R3, R6",2,33k,Resistor_SMD:R_0805_2012Metric,TNPW080533K0BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R4, R5",2,8.2k,Resistor_SMD:R_0805_2012Metric,TNPW08058K20BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R_ADC1, R_ADC2, R_ADC3, R_ADC4",4,100,Resistor_SMD:R_0805_2012Metric,CRCW0805100RFKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+R_BUTTON1,1,2.2k,Resistor_SMD:R_0805_2012Metric,CRCW08052K20FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top SMD
+"R_CC1, R_CC2",2,5.1k,Resistor_SMD:R_0805_2012Metric,CRCW08055K10FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"R_D1, R_D2, R_D3, R_D4",4,100k,Resistor_SMD:R_0805_2012Metric,TNPW0805100KBEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R_H1, R_H4, R_H5, R_H8, R_SET_A1, R_SET_B1",6,1M,Resistor_SMD:R_0805_2012Metric,TNPW08051M00BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R_H3, R_H7",2,20k,Resistor_SMD:R_0805_2012Metric,TNPW080520K0BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+R_HYS2,1,2M,Resistor_SMD:R_0805_2012Metric,CRCW08052M00FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+R_LED1,1,1k,Resistor_SMD:R_0805_2012Metric,CRCW08051K00FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"R_LED_G1, R_LED_R1",2,2.2k,Resistor_SMD:R_0805_2012Metric,CRCW08052K20FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+R_TH1,1,4.99k,Resistor_SMD:R_0805_2012Metric,TNPW08054K99BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+R_TH2,1,5.62k,Resistor_SMD:R_0805_2012Metric,TNPW08055K62BEEA,0.1%; 0.125 W minimum; 25 ppm/K,https://www.vishay.com/docs/28758/tnpw_e3.pdf,Top-side SMD
+"R_W1, R_W10, R_W11, R_W12, R_W13, R_W14, R_W15, R_W16, R_W2, R_W3, R_W4, R_W5, R_W6, R_W7, R_W8, R_W9",16,2.49k,Resistor_SMD:R_0805_2012Metric,CRCW08052K49FKEA,1%; 0.125 W; 100 ppm/K,https://www.vishay.com/docs/20035/dcrcwe3.pdf,Top-side SMD
+"SW1, SW2",2,SW_SPDT,Button_Switch_THT:SW_E-Switch_EG1271_SPDT,EG1271A,,https://www.e-switch.com/wp-content/uploads/2022/06/EG.pdf,Through-hole assembly
+SW3,1,LEARN / STOP,Button_Switch_SMD:SW_SPST_B3U-1000P,B3U-1000P,,https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3u.pdf,Top SMD; not washable: install after any wet cleaning
+"U1, U17, U2",3,TLV9064IDR,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,TLV9064IDR,,https://www.ti.com/lit/ds/symlink/tlv9064.pdf,Top-side SMD
+"U10, U11, U12, U13, U6, U7, U8, U9",8,MCP4251-104E/SL,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,MCP4251-104E/SL,,https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/22060b.pdf,Top-side SMD
+U14,1,MCP4822-E/SN,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,MCP4822-E/SN,,https://ww1.microchip.com/downloads/en/DeviceDoc/20002249B.pdf,Top-side SMD
+U15,1,TLV9062IDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,TLV9062IDR,,https://www.ti.com/lit/ds/symlink/tlv9062.pdf,Top-side SMD
+U16,1,ADS1115IDGSR,Package_SO:TSSOP-10_3x3mm_P0.5mm,ADS1115IDGSR,,https://www.ti.com/lit/ds/symlink/ads1115.pdf,Top-side SMD
+U18,1,TLV3202AIDR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,TLV3202AIDR,,https://www.ti.com/lit/ds/symlink/tlv3202.pdf,Top-side SMD
+U19,1,TPS22918DBVR,Package_TO_SOT_SMD:SOT-23-6,TPS22918DBVR,,https://www.ti.com/lit/ds/symlink/tps22918.pdf,Top-side SMD
+U20,1,LM66100DCKR,Package_TO_SOT_SMD:SOT-363_SC-70-6,LM66100DCKR,,https://www.ti.com/lit/ds/symlink/lm66100.pdf,Top-side SMD
+U3,1,Arduino_Nano_v3.x,Module:Arduino_Nano,A000005,,https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf,Fit after SMD reflow; solder module with headers
+"U4, U5",2,TMUX1133PWR,Package_SO:TSSOP-16_4.4x5mm_P0.65mm,TMUX1133PWR,,https://www.ti.com/lit/ds/symlink/tmux1133.pdf,Top-side SMD
