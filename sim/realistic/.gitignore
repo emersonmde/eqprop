@@ -1,0 +1,10 @@
+# Generated results: rerun the commands in README.md. Only small summaries are kept.
+results/*
+!results/summary.json
+!results/nudge_signal.json
+!results/solver_vs_repo.json
+!results/transient_check_dc.json
+!results/transient_steps_summary.json
+!results/transient_supply_summary.json
+!results/board1_fit.json
+!results/fwsim_supply_step.npz

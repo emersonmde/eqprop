@@ -1,0 +1,149 @@
+{
+ "params": {
+  "is": 1.6305468826308415e-07,
+  "n": 1.1786213402821866,
+  "rab6": 0.8877045954846084,
+  "rab7": 1.0064666486141565,
+  "offA": -0.008,
+  "offB": -0.011,
+  "vos_yp": 3.5e-06,
+  "vos_yn": -3.5e-06
+ },
+ "rows": [
+  [
+   "node_high_minus_low_mv:H1",
+   498.0,
+   497.32
+  ],
+  [
+   "node_high_minus_low_mv:H2",
+   497.0,
+   497.32
+  ],
+  [
+   "node_high_minus_low_mv:YP",
+   497.6,
+   497.32
+  ],
+  [
+   "node_high_minus_low_mv:YN",
+   497.5,
+   497.32
+  ],
+  [
+   "split_mv:H1",
+   248.3,
+   247.93
+  ],
+  [
+   "split_mv:H2",
+   248.0,
+   247.93
+  ],
+  [
+   "split_mv:YP",
+   235.5,
+   235.9
+  ],
+  [
+   "split_mv:YN",
+   233.9,
+   234.38
+  ],
+  [
+   "pump_swing_mv:YP",
+   55.969,
+   55.88
+  ],
+  [
+   "pump_swing_mv:YN",
+   55.875,
+   55.88
+  ],
+  [
+   "pump_moves_others_mv:YP",
+   7.75,
+   7.79
+  ],
+  [
+   "pump_moves_others_mv:YN",
+   7.766,
+   7.79
+  ],
+  [
+   "zero_codes",
+   [
+    2467,
+    2470
+   ],
+   [
+    2467,
+    2470
+   ]
+  ],
+  [
+   "rail_from_nodes_v",
+   4.918,
+   4.918
+  ],
+  [
+   "node_centers_spread_mv",
+   1.086,
+   0.007
+  ]
+ ],
+ "measured": {
+  "rail_from_nodes_v": 4.918,
+  "pump_swing_mv": {
+   "YP": 55.969,
+   "YN": 55.875
+  },
+  "pump_moves_others_mv": {
+   "YP": 7.75,
+   "YN": 7.766
+  },
+  "zero_codes": [
+   2467,
+   2470
+  ],
+  "node_high_minus_low_mv": {
+   "H1": 498.0,
+   "H2": 497.0,
+   "YP": 497.6,
+   "YN": 497.5
+  },
+  "node_centers_spread_mv": 1.086,
+  "split_mv": {
+   "H1": 248.3,
+   "H2": 248.0,
+   "YP": 235.5,
+   "YN": 233.9
+  },
+  "adc_noise_uv": 79,
+  "yp_minus_yn_offset_uv": 7,
+  "cal_noise_uv": {
+   "H1": 88,
+   "H2": 109,
+   "YP": 105,
+   "YN": 114
+  },
+  "settle_inputs_ms": 10,
+  "settle_pumps_ms": 0,
+  "settle_used_ms": 17,
+  "averaging": 16,
+  "nudge_na": 1000,
+  "codes_per_ua": [
+   527,
+   528
+  ],
+  "epochs": 64,
+  "restarts": 0,
+  "final_preds_mv": [
+   80.1,
+   234.7,
+   241.4,
+   86.3
+  ]
+ },
+ "temp_assumed": 22.0
+}

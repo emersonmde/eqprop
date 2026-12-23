@@ -11,6 +11,7 @@ Start every new session with [project state and next steps](docs/project-state.m
 - [PCBWay fabrication and assembly](docs/fabrication.md).
 - [Nano firmware contract](docs/firmware.md), [bench bring-up](docs/bring-up.md), [demo operation](docs/operation.md).
 - [Engineering review](docs/ee-review.md), [validation evidence](docs/validation/).
+- [Realistic board simulation](sim/realistic/README.md): real part tolerances, settling and supply effects, and the Nano firmware run against the board model.
 
 ## Simulation and release checks
 
@@ -20,7 +21,7 @@ From the repository root, using Python 3 and a virtual environment:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r sim/requirements.txt
-PYTHONPATH=sim python -m pytest sim/tests -q
+PYTHONPATH=sim python -m pytest sim/tests sim/realistic/tests -q
 PYTHONPATH=sim python -m eqprop.xor
 python tools/generate_bom.py
 python tools/export_manufacturing.py

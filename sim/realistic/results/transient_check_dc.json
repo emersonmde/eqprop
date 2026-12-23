@@ -1,0 +1,6 @@
+{
+ "runs": 40,
+ "max_diff_uV": 9.444952763004721,
+ "median_diff_uV": 4.131812082031061,
+ "runs_started_from_dc_model_state": 1
+}

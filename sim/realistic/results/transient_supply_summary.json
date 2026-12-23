@@ -1,0 +1,270 @@
+{
+ "settle 2 ms, navg 4": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.7764328198757589,
+   "bias_p90_uV": 13.658896940194516,
+   "bias_max_uV": 14.797388150321334,
+   "ratio_med": 0.00204630387455218,
+   "ratio_p90": 0.02972676106283302,
+   "frac_ratio_over_10pct": 0.03125
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 2.204643003294389,
+   "bias_p90_uV": 40.97962685327663,
+   "bias_max_uV": 44.132398133622104,
+   "ratio_med": 0.005857772171259323,
+   "ratio_p90": 0.08910937973141381,
+   "frac_ratio_over_10pct": 0.09375
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.06594756276195868,
+   "bias_p90_uV": 0.2597249631828408,
+   "bias_max_uV": 0.31710384391862967,
+   "ratio_med": 0.00019964564075892636,
+   "ratio_p90": 0.0009538713321496365,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "green LED flips between + and - (70 uA, 1.5 ohm)": {
+   "n": 48,
+   "bias_med_uV": 37.50770131870666,
+   "bias_p90_uV": 49.61583389977327,
+   "bias_max_uV": 51.63618894812871,
+   "ratio_med": 0.06683211255731833,
+   "ratio_p90": 0.35579906498570457,
+   "frac_ratio_over_10pct": 0.375
+  }
+ },
+ "settle 2 ms, navg 8": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.436937192998453,
+   "bias_p90_uV": 1.178561631214064,
+   "bias_max_uV": 1.207688121018964,
+   "ratio_med": 0.0009064471629259212,
+   "ratio_p90": 0.007096941994355058,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 1.3095214780244828,
+   "bias_p90_uV": 3.5383659903131486,
+   "bias_max_uV": 3.6201016545521494,
+   "ratio_med": 0.0027191231980771714,
+   "ratio_p90": 0.02130616894069999,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.0007471919828602172,
+   "bias_p90_uV": 0.002936965508981834,
+   "bias_max_uV": 0.0036737263024147395,
+   "ratio_med": 2.324963757517507e-06,
+   "ratio_p90": 1.193372260930991e-05,
+   "frac_ratio_over_10pct": 0.0
+  }
+ },
+ "settle 5 ms, navg 4": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.5857142349581187,
+   "bias_p90_uV": 4.092459038131027,
+   "bias_max_uV": 4.709434023413873,
+   "ratio_med": 0.001386248969220263,
+   "ratio_p90": 0.013391400325397831,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 1.6373398617474126,
+   "bias_p90_uV": 12.518847616302239,
+   "bias_max_uV": 13.879024859402358,
+   "ratio_med": 0.004459564747903978,
+   "ratio_p90": 0.03975270586498797,
+   "frac_ratio_over_10pct": 0.020833333333333332
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.05445257410793337,
+   "bias_p90_uV": 0.24923850753963633,
+   "bias_max_uV": 0.2648105387047673,
+   "ratio_med": 0.00017853032630761934,
+   "ratio_p90": 0.0008514628478315104,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "green LED flips between + and - (70 uA, 1.5 ohm)": {
+   "n": 48,
+   "bias_med_uV": 45.43698469791245,
+   "bias_p90_uV": 50.77016295577507,
+   "bias_max_uV": 52.75689151616487,
+   "ratio_med": 0.08701714702738719,
+   "ratio_p90": 0.46315954148662863,
+   "frac_ratio_over_10pct": 0.4583333333333333
+  }
+ },
+ "settle 5 ms, navg 8": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.41695207536933887,
+   "bias_p90_uV": 1.0571810265428094,
+   "bias_max_uV": 1.0824289947463164,
+   "ratio_med": 0.0008182320757118939,
+   "ratio_p90": 0.006523620332161171,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 1.2495012657869498,
+   "bias_p90_uV": 3.1748828995389538,
+   "bias_max_uV": 3.2437428813241604,
+   "ratio_med": 0.0024520163323534607,
+   "ratio_p90": 0.019579726825377897,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.0012580147353794414,
+   "bias_p90_uV": 0.0035179596484855415,
+   "bias_max_uV": 0.0038618263602696774,
+   "ratio_med": 3.0474873232014193e-06,
+   "ratio_p90": 1.9757588954507045e-05,
+   "frac_ratio_over_10pct": 0.0
+  }
+ },
+ "settle 14 ms, navg 4": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.4043473278334101,
+   "bias_p90_uV": 0.7854733470080675,
+   "bias_max_uV": 0.8910198508529921,
+   "ratio_med": 0.0007402913605282296,
+   "ratio_p90": 0.006389525987488094,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 1.189051044111529,
+   "bias_p90_uV": 2.3869895123676743,
+   "bias_max_uV": 2.6214703976804032,
+   "ratio_med": 0.0021864363633733556,
+   "ratio_p90": 0.01878024731867134,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.010350350886453473,
+   "bias_p90_uV": 0.051245651979643723,
+   "bias_max_uV": 0.052014887640035874,
+   "ratio_med": 3.816974180950276e-05,
+   "ratio_p90": 0.00017967920334387822,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "green LED flips between + and - (70 uA, 1.5 ohm)": {
+   "n": 48,
+   "bias_med_uV": 51.01166058109905,
+   "bias_p90_uV": 52.800805724262034,
+   "bias_max_uV": 53.67468189442122,
+   "ratio_med": 0.10990888125349846,
+   "ratio_p90": 0.5710817133111427,
+   "frac_ratio_over_10pct": 0.5416666666666666
+  }
+ },
+ "settle 14 ms, navg 8": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.35941881628919986,
+   "bias_p90_uV": 0.9215060932001848,
+   "bias_max_uV": 0.9424106789893832,
+   "ratio_med": 0.0007123423103624598,
+   "ratio_p90": 0.005756881393913449,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 1.0775447576471577,
+   "bias_p90_uV": 2.7656864540660937,
+   "bias_max_uV": 2.8239168410604254,
+   "ratio_med": 0.002134519356198368,
+   "ratio_p90": 0.01727452824984305,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.0023663301069190784,
+   "bias_p90_uV": 0.0033004395890394575,
+   "bias_max_uV": 0.003469086065583998,
+   "ratio_med": 4.535086721627714e-06,
+   "ratio_p90": 3.03882641528588e-05,
+   "frac_ratio_over_10pct": 0.0
+  }
+ },
+ "settle 30 ms, navg 4": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.31574692165702445,
+   "bias_p90_uV": 0.6927710741341482,
+   "bias_max_uV": 0.713685593246513,
+   "ratio_med": 0.0005753103949098223,
+   "ratio_p90": 0.004527126099413021,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 0.946009771381174,
+   "bias_p90_uV": 2.0832441105833914,
+   "bias_max_uV": 2.135949873001766,
+   "ratio_med": 0.0017264163677628425,
+   "ratio_p90": 0.013588266213683873,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.003320761199888619,
+   "bias_p90_uV": 0.005078977282312307,
+   "bias_max_uV": 0.0051831874790721644,
+   "ratio_med": 6.415077401534874e-06,
+   "ratio_p90": 4.3151492790602453e-05,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "green LED flips between + and - (70 uA, 1.5 ohm)": {
+   "n": 48,
+   "bias_med_uV": 52.52519487609344,
+   "bias_p90_uV": 53.85029636314608,
+   "bias_max_uV": 54.58836664615652,
+   "ratio_med": 0.11238079617243756,
+   "ratio_p90": 0.5812653617473137,
+   "frac_ratio_over_10pct": 0.5416666666666666
+  }
+ },
+ "settle 30 ms, navg 8": {
+  "L LED 6 mA, 1.5 ohm (typical)": {
+   "n": 96,
+   "bias_med_uV": 0.276586175730441,
+   "bias_p90_uV": 0.7406060206280245,
+   "bias_max_uV": 0.7612355785733063,
+   "ratio_med": 0.0005625341801117213,
+   "ratio_p90": 0.004639794520705684,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "L LED 9 mA, 3 ohm (worst)": {
+   "n": 96,
+   "bias_med_uV": 0.8289830539274861,
+   "bias_p90_uV": 2.2263338063712723,
+   "bias_max_uV": 2.2791140798627403,
+   "ratio_med": 0.0017150409532996971,
+   "ratio_p90": 0.013923140285620614,
+   "frac_ratio_over_10pct": 0.0
+  },
+  "I2C + ADC load only, 1.5 ohm": {
+   "n": 96,
+   "bias_med_uV": 0.003711760182320404,
+   "bias_p90_uV": 0.004586110975659705,
+   "bias_max_uV": 0.004705897302289793,
+   "ratio_med": 6.799921669187682e-06,
+   "ratio_p90": 4.907357182729992e-05,
+   "frac_ratio_over_10pct": 0.0
+  }
+ }
+}
