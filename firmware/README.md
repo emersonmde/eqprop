@@ -20,6 +20,9 @@ Feature 8: once every case is right, training goes on until the smallest
 margin is 30 mV, so the green LEDs have room to spare (see "Training on
 for margin"); the self-test's node swing limit is 700 mV, so a cold board
 no longer warns.
+Feature 9: holding SW3 for 3 seconds forgets the trained weights, so the
+board can show an untrained XOR and then learn it (see "Demo: untrained,
+then trained").
 
 ## Using it without the Mac
 
@@ -27,9 +30,10 @@ no longer warns.
 2. If weights were saved earlier, they are loaded: the L LED goes off,
    SW1/SW2 set the inputs and the green 0/1 LEDs show the trained answer
    right away. If not, the L LED stays steady on: press SW3 to train.
-3. Press SW3 to train XOR from fresh weights. While it trains, the L LED
-   shows the expected answer for the case being measured (on = 1) and the
-   green LEDs show the network's answer; watch them agree more often.
+3. Press SW3 and let go to train XOR from fresh weights. Training starts
+   when you let go. While it trains, the L LED shows the expected answer
+   for the case being measured (on = 1) and the green LEDs show the
+   network's answer; watch them agree more often.
 4. Once all four cases are right, training goes on for a few more epochs
    until every case clears its threshold by at least 30 mV two epochs in
    a row (or 100 more epochs pass). Then the weights are saved, the L LED blinks slowly three times, then goes off
@@ -40,6 +44,14 @@ the pots. If they got every case right they are saved and the L LED goes
 off (trained); if not, nothing is saved and the L LED goes back to steady
 on. A button held while the board powers up does nothing until it is
 released.
+
+Hold SW3 for 3 seconds to forget the weights. The L LED goes off while
+you hold it and comes on steady at 3 seconds: let go then. The pots get
+fresh random weights and the saved weights are erased, so the board stays
+untrained after a power cycle too, until it trains again. This works when
+idle, after a failed run (it also stops the fast flashing), and from a
+press that stopped training (keep holding). Letting go after the 3 seconds
+does nothing.
 
 ## What the L LED means
 
@@ -52,6 +64,7 @@ Each state means one thing, however the board got there:
 | Off | Trained weights loaded, from a training run just now or from EEPROM at power-on. SW1/SW2 drive the inputs (inference) | Flip SW1/SW2; press SW3 to train again |
 | Following the cases | Training: on = the case being measured should give 1. The green LEDs show the network's answer | Watch, or press SW3 to stop |
 | Three slow blinks | Training just passed and the weights are saved; then off | |
+| Off while SW3 is held, then steady on at 3 s | The weights were wiped: untrained | Let go of SW3; press it to train |
 | Fast flashing (5 a second) | Something is wrong. The serial report says what | See below |
 
 Fast flashing has two causes, and the serial monitor (115200 baud) tells
@@ -64,6 +77,23 @@ them apart:
   `epoch-limit` (3000 epochs without passing, fresh starts included), `measurement` (the ADC
   stopped answering mid-run) or `calibration`. Nothing is saved; the best
   weights stay on the pots. Press SW3 to try again.
+
+## Demo: untrained, then trained
+
+1. Hold SW3 until the L LED comes on steady (3 seconds), then let go.
+2. Flip SW1 and SW2 through all four positions. The 0 LED stays lit for
+   every one, so 01 and 10 are wrong.
+3. Press SW3 and let go. Training takes about 2 to 3 minutes on the real
+   boards; the L LED blinks slowly three times and goes off when it's
+   done.
+4. Flip through again: 1 for 01 and 10, 0 for 00 and 11.
+
+The untrained board shows 0 for every input whether the pots hold fresh
+random weights (right after the hold) or their power-on mid-scale (after
+a power cycle with nothing saved). On the simulated board that held on
+300 boards with mixed part tolerances: the output never got within
+100 mV of the 132 mV threshold (at most 27 mV with random weights, 3 mV
+at mid-scale).
 
 ## Build, flash and watch
 
@@ -92,8 +122,8 @@ If the upload times out, the Nano may have the old bootloader: change
 On macOS, `brew install platformio` also works, and the native tests need
 a C++ compiler (`xcode-select --install`). The first build downloads the AVR
 compiler and Arduino core, so it takes a few minutes. Expect `nano` at
-28,252 bytes of flash and 551 bytes of RAM, `nano_wire` at 30,044 and 767,
-and 88 native tests passing. `python3 -m pytest tools` runs the tools'
+28,642 bytes of flash and 556 bytes of RAM, `nano_wire` at 30,434 and 772,
+and 94 native tests passing. `python3 -m pytest tools` runs the tools'
 tests (the plot script needs matplotlib and pyserial).
 
 ### First run of a new board
@@ -113,8 +143,9 @@ self-test and training values).
    takes about 4 seconds. A steady L LED is a pass (`POST,0,result,...,PASS`,
    or `WARN`, which still passes); fast flashing is a fault, and the
    `POST,...,FAIL` line names the test. For test 2 see the Wire build below.
-4. **First training:** press SW3 (or type `t`). It takes 1 to 2 minutes,
-   up to about 4 in a cold room; "Using it without the Mac" describes the
+4. **First training:** press SW3 and let go (or type `t`). It takes about
+   2 to 3 minutes (board 2 took 2.4 minutes from the press), longer in a
+   cold room; "Using it without the Mac" describes the
    LEDs. To watch the plot instead, close the monitor and run
    `python3 tools/plot_training.py --port /dev/cu.usbserial-XXXX`
    (`ls /dev/cu.*` shows the name).
@@ -139,7 +170,7 @@ pio run -e nano_wire -t upload
 ```
 
 If the self-test passes with `nano_wire`, the built-in driver is at fault:
-keep using `nano_wire` (it fits, with 676 bytes left under PlatformIO's
+keep using `nano_wire` (it fits, with 286 bytes left under PlatformIO's
 30,720-byte limit) and record it in `docs/bench/`. If it fails with both,
 the problem is on the board: the ADS1115, its address pin, or SDA/SCL.
 
@@ -156,6 +187,8 @@ it. Type a letter in `pio device monitor` (no Enter needed):
 - `t` same as pressing SW3 when idle. One `EPOCH` line per epoch.
 - `e` measure the four cases with the current weights (`EVAL` line).
 - `r` reload the saved weights.
+- `c` forget the weights, the same as holding SW3 for 3 seconds
+  (`WEIGHTS,cleared` line).
 
 In the simulation an epoch takes about half a second and XOR is learned
 in about 60 epochs (worst seen 150 over 40 starting points), so expect
@@ -182,11 +215,13 @@ EPOCH,...
 TRAIN,restart,<epoch>,<n>     a stuck try started again from fresh weights (n = 1 to 3)
 TRAIN,done,<epochs>,PASS|STOPPED|FAIL,<epoch-limit|measurement|calibration>
 WEIGHTS,saved | WEIGHTS,restored,0 | WEIGHTS,none,<reason>
+WEIGHTS,cleared               SW3 held 3 s (or c): weights forgotten
 EVAL,<prediction per case in mV, X1X2 = 00,01,10,11>,<PASS or ->
 ```
 
-WEIGHTS,none reasons: 1 blank EEPROM, 2 bad marker, 3 old version,
-4 saved for another board map, 5 checksum wrong, 6 a value out of range.
+WEIGHTS,none reasons: 1 blank EEPROM, 2 bad marker (also after a wipe),
+3 old version, 4 saved for another board map, 5 checksum wrong, 6 a value
+out of range.
 
 ## Training log
 
@@ -444,6 +479,8 @@ limit that matters for these builds. Built with LTO as PlatformIO does:
 | Same, Wire build (`nano_wire`), old flags | 30,970 | 767 |
 | Feature 8 with `-mcall-prologues` | 28,252 | 551 |
 | Same, Wire build (`nano_wire`) | 30,044 | 767 |
+| Feature 9 | 28,642 | 556 |
+| Feature 9, Wire build (`nano_wire`) | 30,434 | 772 |
 
 With the old bootloader (`board = nanoatmega328`) the limit is 30,720
 bytes, and Feature 8 pushed the Wire build past it (30,970). So the build
@@ -451,6 +488,10 @@ now uses `-mcall-prologues` (platformio.ini): large functions share one
 copy of their register save and restore code. That saves about 900 bytes
 and costs a few microseconds per call, nothing next to a 1.6 s epoch.
 Feature 8 itself costs about 280 bytes of flash and 2 of RAM.
+
+Feature 9 costs about 390 bytes of flash and 5 of RAM. The Wire build
+still fits a Nano with the old bootloader (30,720 bytes), with about
+290 bytes to spare.
 
 What the size work changed:
 
@@ -482,7 +523,7 @@ the fields, so a spreadsheet or a Python script can read it directly.
 POST,<test>,<check>,<value>,<min>,<max>,<unit>,<PASS|WARN|FAIL|SKIP|INFO>
 ```
 
-The first line names the firmware (today `EQPROP,firmware,0.4.0,feature4-log`). The last is
+The first line names the firmware (today `EQPROP,firmware,0.5.0,hold-to-wipe`). The last is
 one of:
 
 - `POST,0,result,0,0,0,code,PASS`: every check matched the circuit model.
@@ -606,8 +647,10 @@ test/test_post/           self-test against the simulated board, with injected f
                           (incl. ADC stuck busy and I2C timeouts)
 test/test_train/          calibration and XOR training across part tolerances, restart when stuck, low noise, buffer offsets
 test/test_store/          EEPROM image: round trip, blank, corrupt, old version, other layout
-test/test_app/            SW3 (debounce, held at power-on, stop), auto-stop, L LED states,
-                          failed runs and retry, ADC lost mid-run, restore
+test/test_app/            SW3 (debounce, held at power-on, stop, hold to
+                          wipe), auto-stop, L LED states, failed runs and
+                          retry, ADC lost mid-run, restore, wipe across a
+                          power cycle
 test/test_twi/            I2C driver timeouts against a fake TWI unit (test/fake_avr)
 test_avr/twi_master/      I2C driver on a simulated ATmega328P (simavr), not part of pio test
 tools/board_xor_revb1.py  the network description (one source of truth)

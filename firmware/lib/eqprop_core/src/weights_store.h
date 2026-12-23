@@ -33,6 +33,9 @@ class WeightStore {
   // Writes only bytes that differ (EEPROM wear).
   void save(const uint16_t* taps, const Calibration& cal);
   store::Status load(uint16_t* taps, Calibration& cal);
+  // Make the saved image invalid (one byte: the marker), so nothing loads
+  // until the next save. load() then reports kBadMarker.
+  void clear();
   // Number of bytes an image takes.
   uint16_t size() const;
 

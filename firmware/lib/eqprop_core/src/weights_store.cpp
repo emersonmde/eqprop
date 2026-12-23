@@ -77,6 +77,8 @@ void WeightStore::save(const uint16_t* taps, const Calibration& cal) {
   c.put16(crc);
 }
 
+void WeightStore::clear() { hal_.eepromWrite(store::kBase, 0); }
+
 store::Status WeightStore::load(uint16_t* taps, Calibration& cal) {
   bool blank = true;
   for (uint16_t i = 0; i < size(); i++) {

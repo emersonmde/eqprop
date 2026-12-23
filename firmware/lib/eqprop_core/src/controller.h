@@ -11,12 +11,22 @@
 //   fast flash     something is wrong; serial says what. Self-test faults
 //                  (main.cpp, nothing else runs) or a training run that
 //                  failed (epoch limit, ADC lost, calibration): SW3 retries.
+//   off while SW3 is held, then steady on at 3 s: the weights were wiped.
+//
+// SW3: a short press when not training starts training when it is let
+// go; a press during training stops it at once. Holding it for 3 s
+// (from idle, after a failed run, or on from a press that stopped
+// training) wipes the weights: fresh random weights on the pots and the
+// saved image made invalid (one EEPROM byte), so the board stays
+// untrained across power cycles until it trains again. Letting go after
+// a wipe does nothing.
 //
 // Button (repo docs/usability-revision.md): A6 read as analog; below 1/4
 // of full scale = pressed, above 3/4 = released, in between ignored; a
 // state counts only after 20 ms stable; a press needs a release first, so
-// a button held at power-on does nothing until it is let go. During
-// training it is polled only between completed free/nudged measurements.
+// a button held at power-on does nothing until it is let go (and doesn't
+// wipe). During training it is polled only between completed free/nudged
+// measurements.
 #pragma once
 #include <stdint.h>
 
@@ -36,6 +46,7 @@ constexpr uint8_t kPollStepMs = 5;
 constexpr uint16_t kMaxEpochs = 3000;
 constexpr uint8_t kPassBlinks = 3;
 constexpr uint16_t kPassBlinkMs = 400;  // on, then off, each blink
+constexpr uint16_t kWipeHoldMs = 3000;  // hold SW3 this long to wipe the weights
 }  // namespace ui
 
 class Button {
@@ -43,14 +54,18 @@ class Button {
   explicit Button(Hal& hal) : hal_(hal) {}
   // Take the current state as the starting point (held = must release).
   void begin();
-  // True once for each new debounced press. Blocks up to 20 ms only when
-  // the reading has changed.
-  bool pressed();
+  // 1 once for each new debounced press, -1 for each release, else 0.
+  // Blocks up to 20 ms only when the reading has changed.
+  int8_t edge();
+  bool down() const { return down_; }
+  // millis() when the current press was confirmed.
+  uint32_t downAt() const { return downAt_; }
 
  private:
   int8_t state();  // 1 pressed, 0 released, -1 in between
   Hal& hal_;
   bool down_ = true;
+  uint32_t downAt_ = 0;
 };
 
 class Controller : public TrainHooks {
@@ -62,9 +77,12 @@ class Controller : public TrainHooks {
 
   // After a passed self-test: load saved weights if any, then inference.
   void begin(const PostResult& post);
-  // Call from loop(): a press starts training (also after a failed run);
-  // keeps the fault flash going.
+  // Call from loop(): a short press starts training when let go (also
+  // after a failed run), a 3 s hold wipes; keeps the fault flash going.
   void poll();
+  // Forget the weights: fresh random weights on the pots, saved image
+  // made invalid, L steady on (untrained).
+  void wipe(uint32_t seed);
   // Calibrate, train from fresh weights, then save / show / infer.
   TrainResult train(uint32_t seed);
 
@@ -83,6 +101,10 @@ class Controller : public TrainHooks {
  private:
   void showPass();
   void setLight(Light l);
+  uint32_t seed();
+  // What the press now held is for: none (held at power-on, or already
+  // used for a wipe), start training when let go, or it stopped training.
+  enum Press : uint8_t { kPressNone, kPressStart, kPressStop };
   Hal& hal_;
   Trainer& trainer_;
   const Network& net_;
@@ -92,7 +114,8 @@ class Controller : public TrainHooks {
   bool trained_ = false;
   Light light_ = kLightReady;
   StatusLight flash_;  // fast flash while light_ is kLightFault
-  bool flashOn_ = false;
+  bool flashOn_ = false;  // the L LED's state
+  Press press_ = kPressNone;
 };
 
 }  // namespace eqprop

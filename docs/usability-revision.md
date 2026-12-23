@@ -12,7 +12,7 @@ This supersedes B for fabrication. The board remains 106 x 88 mm, two layers, 1.
 
 ## Firmware contract
 
-Implemented in [firmware/](../firmware/README.md) and tested off-board (`firmware/test/test_app`: debounce, held at power-on, stop, restore). On the B.1 boards, starting training with SW3 and saved-weight restore (board 1, USB-C) have been used; held-at-boot, repeated presses and stop during training are still to be tested on hardware. The contract as written for the hardware revision:
+Implemented in [firmware/](../firmware/README.md) and tested off-board (`firmware/test/test_app`: debounce, held at power-on, stop, restore, hold to wipe). Since firmware 0.5.0 a short press starts training when SW3 is let go, and holding it for 3 seconds wipes the trained weights. On the B.1 boards, starting training with SW3 and saved-weight restore (board 1, USB-C) have been used; held-at-boot, repeated presses and stop during training are still to be tested on hardware. The contract as written for the hardware revision:
 
 Read A6 with analogRead using the supply-referenced ADC setting. Use thresholds comfortably separated from midscale (for example below one-quarter full scale = pressed, above three-quarters = released); ignore intermediate samples. These thresholds are chosen margins for a rail-to-rail contact input, not precision voltage measurements. Debounce in software: require a stable state for 20 ms (engineering margin over the switch's specified 5 ms maximum bounce). Require release before accepting another press; a held button at boot must not repeatedly start training.
 

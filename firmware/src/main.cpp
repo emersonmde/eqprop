@@ -17,13 +17,17 @@
 //                  everything; a failed training run (epoch limit, ADC
 //                  lost) waits for SW3 to retry.
 //
-// LEARN/STOP (SW3): press when not training to train XOR from fresh
-// weights; press while training to stop (the best weights stay, and are
-// saved if they got every case right). Training stops by itself once all
-// four cases are right two epochs in a row, and saves the weights.
+// LEARN/STOP (SW3): a short press when not training trains XOR from fresh
+// weights (starting when it is let go); a press while training stops it
+// (the best weights stay, and are saved if they got every case right).
+// Training stops by itself once all four cases are right with margin,
+// and saves the weights. Holding SW3 for 3 seconds wipes the weights (L
+// goes off while held, then steady on): fresh random weights, nothing
+// saved, so the board shows an untrained XOR until it trains again.
 //
 // Serial (optional): t = train, e = measure the four cases, r = reload
-// the saved weights. Progress prints as CSV (README).
+// the saved weights, c = wipe them like a 3 s hold. Progress prints as
+// CSV (README).
 //
 // Safe state first: before anything else, every chip select goes high,
 // both pumps are set to (about) zero current, the pots keep their
@@ -74,7 +78,7 @@ void setup() {
   Serial.begin(115200);
   // Let the references (1 uF filters) and the USB-C soft start settle.
   delay(250);
-  Serial.println(F("EQPROP,firmware,0.4.0,feature4-log"));
+  Serial.println(F("EQPROP,firmware,0.5.0,hold-to-wipe"));
   eqprop::SelfTest test(hal);
   post = test.run();
   light.start(post.passed(), millis());
@@ -103,5 +107,6 @@ void loop() {
     if (c == 't') app.train(millis());
     if (c == 'e') evaluate(trainer);
     if (c == 'r') app.restoreSaved();
+    if (c == 'c') app.wipe(millis());
   }
 }

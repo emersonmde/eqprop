@@ -1,5 +1,6 @@
 // Standalone use on the simulated board: the SW3 button (debounce, held
-// at power-on, stop), auto-stop, saving, the L LED states and inference.
+// at power-on, stop, hold to wipe), auto-stop, saving, the L LED states
+// and inference.
 #include <stdio.h>
 
 #include <stdlib.h>
@@ -68,6 +69,24 @@ struct Rig {
     for (const auto& e : b.ledLog()) n += e.ms > from;
     return n;
   }
+  store::Status eepromStatus() {
+    uint16_t taps[kMaxNetWeights];
+    Calibration cal;
+    return WeightStore(b, net).load(taps, cal);
+  }
+  // Untrained: the comparator reads 0 for every input (01 and 10 wrong).
+  bool zeroOnSwitches() {
+    for (int x = 0; x < 4; x++)
+      if (b.truePrediction(x & 2, x & 1) >= 0.132) return false;
+    return true;
+  }
+  // Train to PASS from a short press, starting now.
+  void pressAndTrain() {
+    uint32_t t = b.millis();
+    b.pressButton(t + 100, 150);
+    runUntil(t + 400);
+    TEST_ASSERT_EQUAL_STRING("PASS", doneResult().c_str());
+  }
   bool xorOnSwitches() {
     return b.truePrediction(false, false) < 0.132 && b.truePrediction(true, false) > 0.163 &&
            b.truePrediction(false, true) > 0.163 && b.truePrediction(true, true) < 0.132;
@@ -95,6 +114,7 @@ void test_held_at_power_on() {
   r.boot();
   r.runUntil(9000);
   TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("MODE,training"));
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("WEIGHTS,cleared"));  // 8 s held: no wipe either
   r.b.pressButton(9500, 200);
   r.runUntil(9800);
   TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("MODE,training"));
@@ -312,6 +332,144 @@ void test_training_log_lines() {
   for (size_t k = 7; k < f.size(); k += 2) TEST_ASSERT_EQUAL_STRING("1", f[k].c_str());
 }
 
+
+// A short press starts training only once SW3 is let go, so that a hold
+// can wipe instead.
+void test_short_press_trains_on_release() {
+  Rig r;
+  r.boot();
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 1500);
+  r.runUntil(t + 1500);
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("MODE,training"));
+  TEST_ASSERT_FALSE(r.b.led());  // L off while held
+  r.runUntil(t + 1700);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("MODE,training"));
+  TEST_ASSERT_EQUAL_STRING("PASS", r.doneResult().c_str());
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("WEIGHTS,cleared"));
+}
+
+// Held 3 s on a trained board: L off while held, steady on at 3 s, the
+// saved image made invalid with one EEPROM write, fresh weights that
+// show 0 for every input, and letting go does nothing.
+void test_hold_wipes_trained_weights() {
+  Rig r;
+  r.boot();
+  r.pressAndTrain();
+  TEST_ASSERT_TRUE(r.eepromValid());
+  TEST_ASSERT_TRUE(r.xorOnSwitches());
+  uint32_t t = r.b.millis() + 100;
+  uint32_t writes = r.b.eepromWrites();
+  r.b.pressButton(t, 4500);
+  r.runUntil(t + 2900);
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_FALSE(r.b.led());
+  r.runUntil(t + 3100);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_TRUE(r.b.led());
+  TEST_ASSERT_EQUAL(Controller::kLightReady, r.app.light());
+  TEST_ASSERT_EQUAL(store::kBadMarker, r.eepromStatus());
+  TEST_ASSERT_EQUAL_UINT32(1, r.b.eepromWrites() - writes);
+  TEST_ASSERT_TRUE(r.zeroOnSwitches());
+  TEST_ASSERT_FALSE(r.b.inputsDriven());
+  r.runUntil(t + 8000);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("MODE,training"));  // the first run only
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_TRUE(r.b.led());
+  TEST_ASSERT_FALSE(r.app.restoreSaved());  // 'r' finds nothing either
+}
+
+// A hold that starts during training stops it at once (as a short press
+// does), then wipes once it has been held 3 s.
+void test_hold_during_training_stops_then_wipes() {
+  Rig r;
+  r.boot();
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 150);
+  r.b.pressButton(t + 100 + 6000, 5000);
+  r.runUntil(t + 400);
+  TEST_ASSERT_EQUAL_STRING("STOPPED", r.doneResult().c_str());
+  // Stopped at the next case; the 3 s count from when the press was seen.
+  uint32_t stop = r.b.millis();
+  TEST_ASSERT_TRUE(stop < t + 6100 + 1000);
+  r.runUntil(t + 6100 + 2900);
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_FALSE(r.b.led());
+  r.runUntil(stop + 3100);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_TRUE(r.b.led());
+  TEST_ASSERT_FALSE(r.eepromValid());
+  r.runUntil(t + 15000);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("MODE,training"));
+}
+
+// A stop press let go before 3 s: no wipe, and the L LED goes back to
+// what the stopped run left (steady on if nothing was kept).
+void test_stop_press_let_go_early_keeps_weights() {
+  Rig r;
+  r.boot();
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 150);
+  r.b.pressButton(t + 100 + 6000, 1500);
+  r.runUntil(t + 400);
+  bool saved = r.linesWith("WEIGHTS,saved") == 1;
+  r.runUntil(t + 6100 + 5000);
+  TEST_ASSERT_EQUAL_UINT32(0, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("MODE,training"));
+  TEST_ASSERT_EQUAL(!saved, r.b.led());
+  TEST_ASSERT_EQUAL(saved, r.eepromValid());
+}
+
+// From the fast flash after a failed run, a hold wipes and stops the
+// flash (L steady on); a short press still retries.
+void test_hold_after_failed_run_wipes() {
+  Rig r;
+  r.boot();
+  r.app.maxEpochs = 1;
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 150);
+  r.runUntil(t + 400);
+  TEST_ASSERT_EQUAL(Controller::kLightFault, r.app.light());
+  uint32_t t2 = r.b.millis() + 500;
+  r.b.pressButton(t2, 3500);
+  r.runUntil(t2 + 3100);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+  TEST_ASSERT_EQUAL(Controller::kLightReady, r.app.light());
+  TEST_ASSERT_TRUE(r.b.led());
+  uint32_t t3 = r.b.millis();
+  r.runUntil(t3 + 2000);
+  TEST_ASSERT_EQUAL_UINT32(0, r.ledEdgesSince(t3));  // no more flashing
+  TEST_ASSERT_TRUE(r.b.led());
+  r.app.maxEpochs = ui::kMaxEpochs;
+  r.pressAndTrain();
+  TEST_ASSERT_EQUAL_UINT32(2, r.linesWith("MODE,training"));
+}
+
+// Wipe, then power-cycle: the old trained image doesn't come back. The
+// pots sit at their power-on mid-scale, which also shows 0 for every
+// input. Then a short press trains to PASS and saves again.
+void test_wipe_survives_power_cycle_then_trains() {
+  Rig r;
+  r.boot();
+  r.pressAndTrain();
+  r.app.wipe(42);  // as the serial 'c' does
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+  Config c;
+  c.seed = 78;
+  Rig r2(c);
+  for (uint16_t a = 0; a < 64; a++) r2.b.eepromWrite(a, r.b.eepromRead(a));
+  r2.boot();
+  TEST_ASSERT_FALSE(r2.app.restored());
+  TEST_ASSERT_EQUAL_UINT32(1, r2.linesWith("WEIGHTS,none,2"));
+  TEST_ASSERT_EQUAL(Controller::kLightReady, r2.app.light());
+  TEST_ASSERT_TRUE(r2.b.led());
+  for (int p = 0; p < kNumPots; p++) TEST_ASSERT_EQUAL_UINT16(128, r2.b.wiper(p, 0));
+  TEST_ASSERT_TRUE(r2.zeroOnSwitches());
+  r2.pressAndTrain();
+  TEST_ASSERT_TRUE(r2.eepromValid());
+  TEST_ASSERT_TRUE(r2.xorOnSwitches());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_no_press_no_training);
@@ -325,5 +483,11 @@ int main() {
   RUN_TEST(test_epoch_limit_flashes_and_press_retries);
   RUN_TEST(test_adc_lost_while_training_fails_without_hanging);
   RUN_TEST(test_training_log_lines);
+  RUN_TEST(test_short_press_trains_on_release);
+  RUN_TEST(test_hold_wipes_trained_weights);
+  RUN_TEST(test_hold_during_training_stops_then_wipes);
+  RUN_TEST(test_stop_press_let_go_early_keeps_weights);
+  RUN_TEST(test_hold_after_failed_run_wipes);
+  RUN_TEST(test_wipe_survives_power_cycle_then_trains);
   return UNITY_END();
 }

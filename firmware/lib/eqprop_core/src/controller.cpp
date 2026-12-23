@@ -23,15 +23,16 @@ int8_t Button::state() {
 
 void Button::begin() { down_ = state() != 0; }
 
-bool Button::pressed() {
+int8_t Button::edge() {
   int8_t s = state();
-  if (s < 0 || (s == 1) == down_) return false;
+  if (s < 0 || (s == 1) == down_) return 0;
   for (uint8_t t = 0; t < kStableMs; t += kPollStepMs) {
     hal_.delayMs(kPollStepMs);
-    if (state() != s) return false;
+    if (state() != s) return 0;
   }
   down_ = s == 1;
-  return down_;
+  if (down_) downAt_ = hal_.millis();
+  return down_ ? 1 : -1;
 }
 
 void Controller::begin(const PostResult& post) {
@@ -68,21 +69,55 @@ bool Controller::restoreSaved() {
   return true;
 }
 
+uint32_t Controller::seed() {
+  uint32_t s = hal_.millis();
+  for (uint8_t i = 0; i < 4; i++) s = s * 31 + hal_.readBandgap() + hal_.readButton();
+  return s;
+}
+
+void Controller::wipe(uint32_t seed) {
+  WeightStore(hal_, net_).clear();
+  trainer_.randomizeWeights(seed);
+  restored_ = false;
+  setLight(kLightReady);
+  say(hal_, EQ_FS("WEIGHTS,cleared"));
+}
+
 void Controller::poll() {
+  int8_t e = button_.edge();
+  if (e > 0) press_ = kPressStart;
+  if (press_ != kPressNone && button_.down()) {
+    // Held: L off until the 3 s mark, then wipe (L steady on).
+    if (hal_.millis() - button_.downAt() >= kWipeHoldMs) {
+      press_ = kPressNone;
+      wipe(seed());
+    } else if (flashOn_) {
+      hal_.setLed(flashOn_ = false);
+    }
+    return;
+  }
+  if (e < 0) {
+    Press p = press_;
+    press_ = kPressNone;
+    if (p == kPressStart) {
+      train(seed());
+      return;
+    }
+    setLight(light_);  // a stop press let go before 3 s: L as it was
+  }
   if (light_ == kLightFault) {
     bool on = flash_.ledOn(hal_.millis());
     if (on != flashOn_) hal_.setLed(flashOn_ = on);
-  }
-  if (mode_ == kIdle && button_.pressed()) {
-    uint32_t seed = hal_.millis();
-    for (uint8_t i = 0; i < 4; i++) seed = seed * 31 + hal_.readBandgap() + hal_.readButton();
-    train(seed);
   }
 }
 
 void Controller::onSample(uint8_t, bool expectHigh) { hal_.setLed(expectHigh); }
 
-bool Controller::stopRequested() { return button_.pressed(); }
+bool Controller::stopRequested() {
+  if (button_.edge() <= 0) return false;
+  press_ = kPressStop;
+  return true;
+}
 
 void Controller::showPass() {
   for (uint8_t i = 0; i < kPassBlinks; i++) {

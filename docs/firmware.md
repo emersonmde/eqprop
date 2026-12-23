@@ -37,21 +37,25 @@ the generated files for drift and the network against `sim/eqprop` (`make_xor_ne
 3. **Training**: the symmetric-nudge rule of `sim/eqprop/training.py` with a fixed nudge current,
    float accumulators per weight and quantized taps, restart from fresh weights when stuck, and
    training on to a 30 mV margin once every case is right.
-4. **Control and persistence**: SW3 debounce and phase-boundary stop, automatic stop when XOR is
+4. **Control and persistence**: SW3 debounce, training started on release of a short press,
+   phase-boundary stop, and a 3-second hold that wipes the weights (fresh random weights on the
+   pots, saved image invalidated) so the board can be shown untrained; automatic stop when XOR is
    learned, EEPROM storage with version and checksum (written only after a passing run), restore
    at power-on, manual SW1/SW2 control in inference. State is shown on the Nano's L LED and
    reported over serial.
 
 ## Verified
 
-- Off-board: 88 native tests against a simulated board, including part tolerances, injected
-  faults, I2C timeouts, SW3 edge cases, EEPROM corruption and power-on restore. The realistic
+- Off-board: 94 native tests against a simulated board, including part tolerances, injected
+  faults, I2C timeouts, SW3 edge cases (including hold to wipe), EEPROM corruption and power-on
+  restore. The realistic
   simulation (`sim/realistic`) also runs the firmware core against a board model with real part
   tolerances, settling and supply effects.
 - On hardware, two B.1 boards on 2026-12-23 ([bench record](bench/2026-12-23-b1-bring-up.md)):
   self-test pass with no warnings, calibration, training to pass (64 and 86 epochs), the four XOR
   patterns by hand on both boards, and standalone USB-C use with restored weights on board 1. The
-  default build's own I2C driver worked on both boards; the Wire build was not needed.
+  default build's own I2C driver worked on both boards; the Wire build was not needed. These ran
+  firmware 0.4.0; the 3-second hold to wipe (0.5.0) has not been tried on a board yet.
 
 ## Not yet verified on hardware
 
