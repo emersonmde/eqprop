@@ -20,6 +20,12 @@ fp-info-cache
 *.elf
 *.hex
 
+# PlatformIO build output and downloaded toolchain libraries
+.pio/
+
+# Local bench logs (serial captures); kept on disk, not versioned
+/logs/
+
 # IDE / tools
 .claude/
 .vscode/
