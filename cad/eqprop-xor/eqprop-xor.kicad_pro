@@ -123,7 +123,7 @@
       },
       "rules": {
         "max_error": 0.005,
-        "min_clearance": 0.15,
+        "min_clearance": 0.25,
         "min_connection": 0.0,
         "min_copper_edge_clearance": 0.5,
         "min_groove_width": 0.0,
@@ -243,55 +243,55 @@
   "erc": {
     "erc_exclusions": [
       [
-        "pin_to_pin|3441700|1054100|a44ee84e-6988-4557-89e6-448a1e87dbb0|5df13389-e8e1-4254-b541-1b10dc10598e|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3441700|1054100|a44ee84e-6988-4557-89e6-448a1e87dbb0|5df13389-e8e1-4254-b541-1b10dc10598e|||",
         ""
       ],
       [
-        "pin_to_pin|3441700|1498600|5df13389-e8e1-4254-b541-1b10dc10598e|e6722d4f-1875-4fda-99d6-4ab4c165ecfa|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3441700|1498600|5df13389-e8e1-4254-b541-1b10dc10598e|e6722d4f-1875-4fda-99d6-4ab4c165ecfa|||",
         ""
       ],
       [
-        "pin_to_pin|3441700|1943100|e6722d4f-1875-4fda-99d6-4ab4c165ecfa|a4517210-b446-4804-83b7-0b7410a64764|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3441700|1943100|e6722d4f-1875-4fda-99d6-4ab4c165ecfa|a4517210-b446-4804-83b7-0b7410a64764|||",
         ""
       ],
       [
-        "pin_to_pin|3441700|2692400|a3e6fbfd-21d6-4c90-acbd-563974cd4ba7|2cd84790-d44d-489f-8b42-51d026b5090b|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3441700|2692400|a3e6fbfd-21d6-4c90-acbd-563974cd4ba7|2cd84790-d44d-489f-8b42-51d026b5090b|||",
         ""
       ],
       [
-        "pin_to_pin|3454400|622300|7e9d9f6b-d459-4374-81ec-917afde76753|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3454400|622300|7e9d9f6b-d459-4374-81ec-917afde76753|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ],
       [
-        "pin_to_pin|3708400|622300|c1f03f22-9f56-4268-af1b-17057b8886d5|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3708400|622300|c1f03f22-9f56-4268-af1b-17057b8886d5|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ],
       [
-        "pin_to_pin|3708400|647700|6441fdfc-1d76-4257-a142-519eb9066fd3|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|3708400|647700|6441fdfc-1d76-4257-a142-519eb9066fd3|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ],
       [
-        "pin_to_pin|4038600|622300|271320a2-6454-44ca-b7dd-2b16547e4f34|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4038600|622300|271320a2-6454-44ca-b7dd-2b16547e4f34|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ],
       [
-        "pin_to_pin|4051300|1054100|e12e0615-9cae-4d3f-b257-74cf79b80701|224ad41c-433b-49c5-904b-fd89fef0d7bc|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4051300|1054100|e12e0615-9cae-4d3f-b257-74cf79b80701|224ad41c-433b-49c5-904b-fd89fef0d7bc|||",
         ""
       ],
       [
-        "pin_to_pin|4051300|1498600|224ad41c-433b-49c5-904b-fd89fef0d7bc|a4517210-b446-4804-83b7-0b7410a64764|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4051300|1498600|224ad41c-433b-49c5-904b-fd89fef0d7bc|a4517210-b446-4804-83b7-0b7410a64764|||",
         ""
       ],
       [
-        "pin_to_pin|4051300|1943100|a4517210-b446-4804-83b7-0b7410a64764|2cd84790-d44d-489f-8b42-51d026b5090b|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4051300|1943100|a4517210-b446-4804-83b7-0b7410a64764|2cd84790-d44d-489f-8b42-51d026b5090b|||",
         ""
       ],
       [
-        "pin_to_pin|4292600|622300|e5eec64c-cc23-48c9-b1e8-08f451b68f1e|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4292600|622300|e5eec64c-cc23-48c9-b1e8-08f451b68f1e|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ],
       [
-        "pin_to_pin|4292600|647700|f679c9ff-912f-4998-a628-e70d6c27a2fe|763a44a9-f33b-46d2-bb00-10925225dbf7|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f|/f4e50f7d-7b32-4614-a74b-348ba5cb976f",
+        "pin_to_pin|4292600|647700|f679c9ff-912f-4998-a628-e70d6c27a2fe|763a44a9-f33b-46d2-bb00-10925225dbf7|||",
         ""
       ]
     ],
@@ -526,7 +526,7 @@
     "classes": [
       {
         "bus_width": 12,
-        "clearance": 0.25,
+        "clearance": 0.2,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -537,25 +537,7 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.25,
-        "via_diameter": 0.6,
-        "via_drill": 0.3,
-        "wire_width": 6
-      },
-      {
-        "bus_width": 12,
-        "clearance": 0.25,
-        "diff_pair_gap": 0.25,
-        "diff_pair_via_gap": 0.25,
-        "diff_pair_width": 0.2,
-        "line_style": 0,
-        "microvia_diameter": 0.3,
-        "microvia_drill": 0.1,
-        "name": "ADC",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 1,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.25,
+        "track_width": 0.3,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
@@ -566,7 +548,7 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 0,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.25
+        "track_width": 0.5
       }
     ],
     "meta": {
@@ -574,20 +556,7 @@
     },
     "net_colors": null,
     "netclass_assignments": null,
-    "netclass_patterns": [
-      {
-        "netclass": "Power",
-        "pattern": "+5V"
-      },
-      {
-        "netclass": "ADC",
-        "pattern": "/I2C_SDA"
-      },
-      {
-        "netclass": "ADC",
-        "pattern": "/I2C_SCL"
-      }
-    ]
+    "netclass_patterns": []
   },
   "pcbnew": {
     "last_paths": {
