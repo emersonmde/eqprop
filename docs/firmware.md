@@ -1,6 +1,10 @@
-# Classic Nano firmware contract — implementation pending
+# Classic Nano firmware
 
-No Arduino sketch, compiled image or tested flashing command is supplied yet. Start with diagnostics; confirm the installed Nano and bootloader through the programming tool before selecting a target or upload settings. The native schematic and component manifest are authoritative for physical pin numbers.
+The firmware is in [firmware/](../firmware/), a PlatformIO project for the classic 5 V Nano
+(A000005). [firmware/README.md](../firmware/README.md) covers building, flashing, the serial
+report, the self-test, training and the first run of a new board. This page keeps the board-side
+contract the firmware implements and what has been verified on hardware. The native schematic and
+component manifest are authoritative for physical pin numbers.
 
 ## Arduino signal map
 
@@ -18,14 +22,39 @@ No Arduino sketch, compiled image or tested flashing command is supplied yet. St
 | A6 | LEARN_BUTTON, active low, external pull-up; analog read only |
 | A7 | Unconnected |
 
-ADS1115 ADDR is grounded; channels AIN0..3 measure buffered H1, H2, YP, YN. Confirm protocol addresses, register masks and SPI timing from the manufacturer datasheets linked in design.md before implementing drivers. MCP4251 commands must preserve the ninth data bit for tap 256. Read back taps and verify device/channel-to-weight mapping from the manifest, not just chip enumeration.
+ADS1115 ADDR is grounded; channels AIN0..3 measure buffered H1, H2, YP, YN. MCP4251 commands
+preserve the ninth data bit for tap 256. The firmware reads back taps and maps devices and channels
+to weights from a board map generated from `firmware/tools/board_xor_revb1.py`. Its tests check
+the generated files for drift and the network against `sim/eqprop` (`make_xor_network()`).
 
-## Implementation milestones
+## What the firmware does
 
-1. **Diagnostic firmware:** report identity/version over serial; exercise chip-selects and pot readback; configure ADC and read all channels; command both DAC channels using measured calibration. Check manual-input encoding. Keep CS high before enabling SPI and do not report valid predictions during initialization.
-2. **Measurement engine:** implement the startup, active zero-current commands, compliance bounds, sequential DAC update handling, ADC scan and measured settling requirements in bring-up.md. No SPI writes during equilibrium sampling. Record raw ADC codes and calibrated voltages.
-3. **Training engine:** port the mathematical convention from sim/eqprop/training.py. Weights are stored as resistance; gradients and updates use conductance. The reference uses free and symmetric nudged equilibria; maintain input and weight state across the complete phase group. Bound nudge commands, reject clipping/unsettled samples and accumulate sub-tap updates before quantizing.
-4. **Control and persistence:** use the SW3 debounce/release rules in usability-revision.md. Stop only at phase boundaries, restore calibrated free phase and return switches to manual control. Preserve learned weights on stop. Add explicit save/restore with version/checksum and avoid writing nonvolatile memory on every update. Report mode, validity, errors and progress over serial.
-5. **Acceptance:** test tap endpoints and channel map, startup/reset, held button, repeated presses, stop during learning, missing peripherals, power-cycle restore and all four XOR patterns. Compare raw measurements against simulation using actual calibrated tap values. Add firmware tests alongside the implemented code; do not claim completion from this contract.
+1. **Self-test** at power-on: rail, ADC, pot read-back and chip-select isolation, input muxes,
+   pump direction, step size and zero-current codes, node voltages against the circuit model, ADC
+   noise and the YP − YN offset. Safe resting state before and after.
+2. **Calibration** before training: noise per node, measured settling for input and pump changes,
+   averaging and nudge size.
+3. **Training**: the symmetric-nudge rule of `sim/eqprop/training.py` with a fixed nudge current,
+   float accumulators per weight and quantized taps, restart from fresh weights when stuck, and
+   training on to a 30 mV margin once every case is right.
+4. **Control and persistence**: SW3 debounce and phase-boundary stop, automatic stop when XOR is
+   learned, EEPROM storage with version and checksum (written only after a passing run), restore
+   at power-on, manual SW1/SW2 control in inference. State is shown on the Nano's L LED and
+   reported over serial.
 
-Keep the first implementation small and observable. Define firmware source/build instructions when a toolchain is selected; no invented build layout or untested upload command is required in advance.
+## Verified
+
+- Off-board: 88 native tests against a simulated board, including part tolerances, injected
+  faults, I2C timeouts, SW3 edge cases, EEPROM corruption and power-on restore. The realistic
+  simulation (`sim/realistic`) also runs the firmware core against a board model with real part
+  tolerances, settling and supply effects.
+- On hardware, two B.1 boards on 2026-12-23 ([bench record](bench/2026-12-23-b1-bring-up.md)):
+  self-test pass with no warnings, calibration, training to pass (64 and 86 epochs), the four XOR
+  patterns by hand on both boards, and standalone USB-C use with restored weights on board 1. The
+  default build's own I2C driver worked on both boards; the Wire build was not needed.
+
+## Not yet verified on hardware
+
+Held button and repeated presses, stop during training, missing peripherals, power-cycle restore
+on board 2, supply extremes and temperature. Compare raw measurements with the realistic
+simulation when these are run.

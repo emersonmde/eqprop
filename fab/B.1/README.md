@@ -57,9 +57,9 @@ ordering.
 - every file here still matches `SHA256SUMS`;
 - `bom-pcbway.csv` lists the same parts, part for part, as
   `docs/bom-pcbway.csv`;
-- the schematic sheets, PCB, custom rules, project libraries, source BOM and
-  the design-rule and net-class settings of `eqprop-xor.kicad_pro` are
-  unchanged since the release commit.
+- the schematic sheets, PCB, custom rules, project libraries, design
+  manifest, source BOM and the design-rule and net-class settings of
+  `eqprop-xor.kicad_pro` are unchanged since the release commit.
 
 A design change therefore fails that test until a new release exists. To make
 one:

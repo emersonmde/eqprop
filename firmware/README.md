@@ -89,13 +89,48 @@ self-test and 100 seeds for everything else.
 If the upload times out, the Nano may have the old bootloader: change
 `board = nanoatmega328new` to `board = nanoatmega328` in platformio.ini.
 
+On macOS, `brew install platformio` also works, and the native tests need
+a C++ compiler (`xcode-select --install`). The first build downloads the AVR
+compiler and Arduino core, so it takes a few minutes. Expect `nano` at
+28,252 bytes of flash and 551 bytes of RAM, `nano_wire` at 30,044 and 767,
+and 88 native tests passing. `python3 -m pytest tools` runs the tools'
+tests (the plot script needs matplotlib and pyserial).
+
+### First run of a new board
+
+Stop at the first step that goes wrong; the serial report says what failed.
+Record the results in `docs/bench/` (board, supply, firmware commit,
+self-test and training values).
+
+1. **Before power:** check that the Nano's pins are trimmed, every chip's
+   pin 1 mark matches the silkscreen and nothing is bridged. With a
+   multimeter on ohms, TP13 (+5V) to TP12 (GND) must not read as a short
+   (the reading climbs as the capacitors charge).
+2. **Flash over the Nano's USB only**, with the board's USB-C unplugged:
+   `pio run -e nano -t upload`.
+3. **Self-test:** `pio device monitor -f log2file` shows the report and
+   saves it to a file. Opening the port resets the Nano, and the self-test
+   takes about 4 seconds. A steady L LED is a pass (`POST,0,result,...,PASS`,
+   or `WARN`, which still passes); fast flashing is a fault, and the
+   `POST,...,FAIL` line names the test. For test 2 see the Wire build below.
+4. **First training:** press SW3 (or type `t`). It takes 1 to 2 minutes,
+   up to about 4 in a cold room; "Using it without the Mac" describes the
+   LEDs. To watch the plot instead, close the monitor and run
+   `python3 tools/plot_training.py --port /dev/cu.usbserial-XXXX`
+   (`ls /dev/cu.*` shows the name).
+5. **Check by hand:** flip SW1/SW2 through all four positions. The green 1
+   LED lights for 01 and 10, the 0 LED for 00 and 11.
+6. **Standalone:** unplug the Mac and power from USB-C only. After the
+   self-test the L LED goes off (saved weights loaded) and SW1/SW2 work as
+   in step 5.
+
 ### If the ADC test fails: try the Wire build
 
 The default build talks to the ADS1115 with a small I2C driver of its own
 (`src/twi_master.*`) instead of Arduino's Wire library, to save flash. It
 is tested off-board (a native test of every timeout path, and a simulated
-ATmega328P talking to a simulated ADS1115), but it has not run on a real
-board yet. If the self-test fails test 2 (`POST,2,...,FAIL`, ADC not
+ATmega328P talking to a simulated ADS1115) and ran on both assembled B.1
+boards. If the self-test fails test 2 (`POST,2,...,FAIL`, ADC not
 answering) and nothing looks wrong with the board, flash the same
 firmware with Wire instead:
 
@@ -104,9 +139,9 @@ pio run -e nano_wire -t upload
 ```
 
 If the self-test passes with `nano_wire`, the built-in driver is at fault:
-keep using `nano_wire` (it fits, with about 2.2 KB of flash left) and tell
-me. If it fails with both, the problem is on the board: the ADS1115, its
-address pin, or SDA/SCL.
+keep using `nano_wire` (it fits, with 676 bytes left under PlatformIO's
+30,720-byte limit) and record it in `docs/bench/`. If it fails with both,
+the problem is on the board: the ADS1115, its address pin, or SDA/SCL.
 
 Both builds give up on any I2C wait after 3 ms and reset the I2C unit, so a
 missing or stuck ADS1115 makes the self-test fail (fast flashing) rather
@@ -385,7 +420,9 @@ read from flash.
 ## Flash and RAM on the Nano
 
 The ATmega328P has 32,256 bytes of flash for the program (with the current
-bootloader) and 2,048 bytes of RAM. Built with LTO as PlatformIO does:
+bootloader) and 2,048 bytes of RAM. PlatformIO 6.2 checks both board
+settings against 30,720 bytes, the old bootloader's limit, so that is the
+limit that matters for these builds. Built with LTO as PlatformIO does:
 
 | Version | Flash | Static RAM |
 |---|---|---|

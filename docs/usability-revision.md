@@ -10,11 +10,13 @@ This supersedes B for fabrication. The board remains 106 x 88 mm, two layers, 1.
 - SW3 is a normally-open B3U-1000P momentary switch from LEARN_BUTTON to GND. Nano A6 (module pad 25) reads it. R_BUTTON1, 2.2k 1%, pulls the input to +5V. The resistor reuses the existing LED resistor MPN. Pressed current is approximately 2.3 mA at nominal 5 V; the unpressed input consumes no intentional DC current.
 - A6 is analog-only on the classic Nano. This avoids UART sharing and changes to the existing SPI/I2C allocation. A separate MCU-driven status LED was omitted because no general-purpose digital output is free without sharing an existing function.
 
-## Firmware contract — not implemented in this hardware revision
+## Firmware contract
+
+Implemented in [firmware/](../firmware/README.md) and tested off-board (`firmware/test/test_app`: debounce, held at power-on, stop, restore). On the B.1 boards, starting training with SW3 and saved-weight restore (board 1, USB-C) have been used; held-at-boot, repeated presses and stop during training are still to be tested on hardware. The contract as written for the hardware revision:
 
 Read A6 with analogRead using the supply-referenced ADC setting. Use thresholds comfortably separated from midscale (for example below one-quarter full scale = pressed, above three-quarters = released); ignore intermediate samples. These thresholds are chosen margins for a rail-to-rail contact input, not precision voltage measurements. Debounce in software: require a stable state for 20 ms (engineering margin over the switch's specified 5 ms maximum bounce). Require release before accepting another press; a held button at boot must not repeatedly start training.
 
-A press requests start/stop, processed only between completed free/nudged measurement pairs. On stop, return both DACs to calibrated free-phase commands before returning input control to the switches. Do not erase learned weights. Preserve programming/serial access. Report the mode and progress over serial; the prediction LEDs do not indicate training status. Save/restore weights and clear startup validity must be implemented in the eventual demo firmware. No complete MCU training firmware exists in this package.
+A press requests start/stop, processed only between completed free/nudged measurement pairs. On stop, return both DACs to calibrated free-phase commands before returning input control to the switches. Do not erase learned weights. Preserve programming/serial access. Report the mode and progress over serial; the prediction LEDs do not indicate training status. Save/restore weights and clear startup validity (implemented: EEPROM storage with version and checksum, and the L LED and serial report for state).
 
 Poll the button outside sensitive equilibrium-sampling windows. Test held-at-boot, contact bounce, repeated presses and stop during training. Confirm analog settling and classification with the button pressed/released as part of prototype validation.
 

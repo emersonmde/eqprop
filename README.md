@@ -1,6 +1,6 @@
 # Analog equilibrium propagation — XOR prototype B.1
 
-A two-hidden-node analog resistive network for learning XOR through equilibrium propagation. The circuit settles physically; a classic 5 V Arduino Nano will measure equilibria and update sixteen programmable resistances. **The PCB is routed and checked; Nano firmware and physical validation are not yet implemented/completed.**
+A two-hidden-node analog resistive network for learning XOR through equilibrium propagation. The circuit settles physically; a classic 5 V Arduino Nano measures equilibria and updates sixteen programmable resistances. **Two B.1 boards have been built: both pass the firmware's self-test and learn XOR on the board.** Testing so far is at room temperature on USB power; see the [bench record](docs/bench/2026-12-23-b1-bring-up.md) for what has and has not been checked.
 
 Start every new session with [project state and next steps](docs/project-state.md). It records what exists, what remains, and where to find the design, fabrication, programming and debugging instructions.
 
@@ -8,8 +8,8 @@ Start every new session with [project state and next steps](docs/project-state.m
 
 - [Native KiCad project](cad/eqprop-xor/eqprop-xor.kicad_pro), including its child sheets and local libraries.
 - [Design rationale and datasheets](docs/design.md), [component/pin tables](docs/kicad/00-overview.md), [preferred-parts BOM](docs/bom-pcbway.csv).
-- [PCBWay fabrication and assembly](docs/fabrication.md).
-- [Nano firmware contract](docs/firmware.md), [bench bring-up](docs/bring-up.md), [demo operation](docs/operation.md).
+- [Released B.1 manufacturing files](fab/B.1/README.md) and [PCBWay fabrication and assembly](docs/fabrication.md).
+- [Nano firmware](firmware/README.md) and its [board contract](docs/firmware.md), [bench bring-up](docs/bring-up.md), [bench records](docs/bench/), [demo operation](docs/operation.md).
 - [Engineering review](docs/ee-review.md), [validation evidence](docs/validation/).
 - [Realistic board simulation](sim/realistic/README.md): real part tolerances, settling and supply effects, and the Nano firmware run against the board model.
 
@@ -27,9 +27,18 @@ python tools/generate_bom.py
 python tools/export_manufacturing.py
 ```
 
-Install ngspice for the SPICE tests; those tests skip when it is absent, so skipped tests do not constitute a complete release check. KiCad 9's `kicad-cli` is required for manufacturing export. The script discovers PATH or the standard macOS install; `--kicad-cli` can specify another executable. Generated fabrication files go in ignored `build/manufacturing/`. Save the exact approved release with the PCBWay order records when an order is placed.
+The firmware has its own tests ([PlatformIO](https://platformio.org) and a C++ compiler needed):
 
-The regression suite checks KCL, gradients, training, quantization, SPICE behavior and BOM consistency. These are retained because later hardware/firmware changes need them. Nominal DC models do not prove stability, noise, component spread or online finite-tap learning.
+```sh
+cd firmware
+pio test -e native
+pio run -e nano
+python -m pytest tools
+```
+
+Install ngspice for the SPICE tests; those tests skip when it is absent, so skipped tests do not constitute a complete release check. KiCad 9's `kicad-cli` is required for manufacturing export. The script discovers PATH or the standard macOS install; `--kicad-cli` can specify another executable. Generated fabrication files go in ignored `build/manufacturing/`, with the two archives next to it. Files uploaded for an order are kept as a release in `fab/<revision>/` ([how](fab/B.1/README.md)).
+
+The regression suite checks KCL, gradients, training, quantization, SPICE behavior, BOM consistency and that the design still matches its latest manufacturing release. `sim/realistic/tests` checks the realistic board model and runs the firmware core against it (it builds a host library from `firmware/lib/eqprop_core`, so it needs a C++ compiler). These are retained because later hardware/firmware changes need them. Nominal DC models do not prove stability, noise, component spread or online finite-tap learning.
 
 ## Papers and Attribution
 

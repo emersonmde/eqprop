@@ -32,11 +32,12 @@ def _sha256(data):
 
 
 def source_files(root):
-    """Schematic sheets, PCB, custom rules, project libraries and the source BOM."""
+    """Schematic sheets, PCB, custom rules, project libraries, the design manifest
+    (the export checks the netlist and BOM against it) and the source BOM."""
     cad = Path(root) / CAD
     paths = [*cad.glob('*.kicad_sch'), *cad.glob('*.kicad_pcb'), *cad.glob('*.kicad_dru'),
              *cad.glob('*.kicad_sym'), *cad.glob('*.pretty/*.kicad_mod'),
-             *cad.glob('*lib-table'), Path(root) / SOURCE_BOM]
+             *cad.glob('*lib-table'), cad / 'design-manifest.json', Path(root) / SOURCE_BOM]
     return sorted(p.relative_to(root).as_posix() for p in paths
                   if not p.name.startswith('_autosave-'))
 
