@@ -23,6 +23,9 @@ no longer warns.
 Feature 9: holding SW3 for 3 seconds forgets the trained weights, so the
 board can show an untrained XOR and then learn it (see "Demo: untrained,
 then trained").
+Feature 10: where SW1 and SW2 sit when training starts picks what the
+board learns: XOR, AND, OR or NAND (see "Pick what it learns").
+Features 9 and 10 have only run on simulated boards so far.
 
 ## Using it without the Mac
 
@@ -30,9 +33,10 @@ then trained").
 2. If weights were saved earlier, they are loaded: the L LED goes off,
    SW1/SW2 set the inputs and the green 0/1 LEDs show the trained answer
    right away. If not, the L LED stays steady on: press SW3 to train.
-3. Press SW3 and let go to train XOR from fresh weights. Training starts
-   when you let go. While it trains, the L LED shows the expected answer
-   for the case being measured (on = 1) and the green LEDs show the
+3. Set SW1 and SW2 for the function you want: both at 0 for XOR (see
+   "Pick what it learns" for the others). Press SW3 and let go to train it
+   from fresh weights. Training starts when you let go. While it trains,
+   the L LED shows the expected answer for the case being measured (on = 1) and the green LEDs show the
    network's answer; watch them agree more often.
 4. Once all four cases are right, training goes on for a few more epochs
    until every case clears its threshold by at least 30 mV two epochs in
@@ -52,6 +56,60 @@ untrained after a power cycle too, until it trains again. This works when
 idle, after a failed run (it also stops the fast flashing), and from a
 press that stopped training (keep holding). Letting go after the 3 seconds
 does nothing.
+
+## Pick what it learns
+
+The board reads SW1 and SW2 at the moment training starts (when you let go
+of SW3) and trains the function they pick:
+
+| SW1 (X1) | SW2 (X2) | Trains | 1 LED lights for (X1X2) |
+|---|---|---|---|
+| 0 | 0 | XOR | 01, 10 |
+| 1 | 1 | AND | 11 |
+| 1 | 0 | OR | 01, 10, 11 |
+| 0 | 1 | NAND | 00, 01, 10 |
+
+After that the switches don't matter until training is over, and then they
+are the inputs again. So check the switches before every press of SW3: if
+you've just flipped through the four inputs, they may be sitting on another
+function. Training another function replaces the one before it.
+
+The weights are saved with the function they were trained for, so after a
+power cycle the board does what it last learned, wherever the switches are.
+XOR weights saved by firmware 0.4.0 or 0.5.0 still load. (Going back to
+0.5.0 works for XOR weights too; it ignores the others and comes up
+untrained.) The L LED works the same for every function. The serial log
+names the function in a `FUNCTION,<name>` line when training starts and
+when saved weights load.
+
+**Half adder with two boards.** Train one board with both switches at 0
+(XOR) and the other with both at 1 (AND). Then set the switches the same on
+both boards: the XOR board shows the sum and the AND board the carry.
+
+| X1 | X2 | Sum (XOR board) | Carry (AND board) |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 |
+
+The Nano reads the switches as X1 and X2 on A0 and A1, behind the input
+muxes, with its own drive of the muxes released first. The functions are in
+`tools/board_xor_revb1.py`.
+
+All four have only been trained on simulated boards so far, not on a real
+one. This firmware on the realistic board model (`sim/realistic`, 144 runs
+of each function on 120 sampled boards, 0 to 40 °C):
+
+| | XOR | AND | OR | NAND |
+|---|---|---|---|---|
+| Trained, right LED for every input | 144 / 144 | 144 / 144 | 144 / 144 | 144 / 144 |
+| Runs that needed a fresh start | 0 | 0 | 0 | 0 |
+| Epochs, median (worst) | 61 (546) | 56 (118) | 23 (65) | 24 (54) |
+| Training time, median (worst) | 104 s (958 s) | 96 s (187 s) | 38 s (104 s) | 40 s (87 s) |
+| Smallest margin past the LED's real threshold | 21 mV | 28 mV | 30 mV | 23 mV |
+
+None trains less reliably than XOR.
 
 ## What the L LED means
 
@@ -83,7 +141,8 @@ them apart:
 1. Hold SW3 until the L LED comes on steady (3 seconds), then let go.
 2. Flip SW1 and SW2 through all four positions. The 0 LED stays lit for
    every one, so 01 and 10 are wrong.
-3. Press SW3 and let go. Training takes about 2 to 3 minutes on the real
+3. Set SW1 and SW2 both back to 0 (that picks XOR), press SW3 and let go.
+   Training takes about 2 to 3 minutes on the real
    boards; the L LED blinks slowly three times and goes off when it's
    done.
 4. Flip through again: 1 for 01 and 10, 0 for 00 and 11.
@@ -122,8 +181,8 @@ If the upload times out, the Nano may have the old bootloader: change
 On macOS, `brew install platformio` also works, and the native tests need
 a C++ compiler (`xcode-select --install`). The first build downloads the AVR
 compiler and Arduino core, so it takes a few minutes. Expect `nano` at
-28,642 bytes of flash and 556 bytes of RAM, `nano_wire` at 30,434 and 772,
-and 94 native tests passing. `python3 -m pytest tools` runs the tools'
+28,614 bytes of flash and 558 bytes of RAM, `nano_wire` at 30,406 and 774,
+and 105 native tests passing. `python3 -m pytest tools` runs the tools'
 tests (the plot script needs matplotlib and pyserial).
 
 ### First run of a new board
@@ -143,7 +202,8 @@ self-test and training values).
    takes about 4 seconds. A steady L LED is a pass (`POST,0,result,...,PASS`,
    or `WARN`, which still passes); fast flashing is a fault, and the
    `POST,...,FAIL` line names the test. For test 2 see the Wire build below.
-4. **First training:** press SW3 and let go (or type `t`). It takes about
+4. **First training:** set SW1 and SW2 both to 0 (XOR), then press SW3 and
+   let go (or type `t`). It takes about
    2 to 3 minutes (board 2 took 2.4 minutes from the press), longer in a
    cold room; "Using it without the Mac" describes the
    LEDs. To watch the plot instead, close the monitor and run
@@ -170,7 +230,7 @@ pio run -e nano_wire -t upload
 ```
 
 If the self-test passes with `nano_wire`, the built-in driver is at fault:
-keep using `nano_wire` (it fits, with 286 bytes left under PlatformIO's
+keep using `nano_wire` (it fits, with 314 bytes left under PlatformIO's
 30,720-byte limit) and record it in `docs/bench/`. If it fails with both,
 the problem is on the board: the ADS1115, its address pin, or SDA/SCL.
 
@@ -184,8 +244,10 @@ than hang, and losing the ADC during training ends the run as
 Training prints the same lines whether SW3 or the serial monitor started
 it. Type a letter in `pio device monitor` (no Enter needed):
 
-- `t` same as pressing SW3 when idle. One `EPOCH` line per epoch.
-- `e` measure the four cases with the current weights (`EVAL` line).
+- `t` same as pressing SW3 when idle; SW1/SW2 pick the function here too.
+  One `EPOCH` line per epoch.
+- `e` measure the four cases with the current weights (`EVAL` line), checked
+  against the function last trained or loaded.
 - `r` reload the saved weights.
 - `c` forget the weights, the same as holding SW3 for 3 seconds
   (`WEIGHTS,cleared` line).
@@ -210,6 +272,7 @@ CAL,averaging,6,reads         readings averaged per node
 CAL,nudge,1000,nA             nudge current
 CAL,pump0_codes_per_uA,501,codes
 MODE,training | MODE,inference
+FUNCTION,XOR|AND|OR|NAND      what a run trains, or what the saved weights just loaded do
 CASES,...                     once per run, then one EPOCH line per epoch (see "Training log")
 EPOCH,...
 TRAIN,restart,<epoch>,<n>     a stuck try started again from fresh weights (n = 1 to 3)
@@ -238,7 +301,8 @@ TRAIN,done,44,PASS
 - `CASES`: the class thresholds (163 and 132 mV), the margin a case needs
   beyond them to count as right (20 mV; to pass, training goes on to
   30 mV, see "Training on for margin"), then each case as its inputs
-  (X1 then X2) and target output in mV.
+  (X1 then X2) and target output in mV. The targets are the picked
+  function's; this example is XOR.
 - `EPOCH`: epoch number (from 1), loss (V²), then the settings in use:
   settle time (ms), readings averaged per node, nudge current (nA). Then
   for each case, in the `CASES` order: the measured output YP - YN (mV)
@@ -253,7 +317,8 @@ shows in the log where it happened. The two lines cost about 270 bytes of flash.
 
 ### Plotting it on your Mac
 
-`tools/plot_training.py` plots the loss and the four outputs over epochs,
+`tools/plot_training.py` names the function (from the `CASES` line, so
+logs from older firmware work too) and plots the loss and the four outputs over epochs,
 with the thresholds drawn in and an x on every case that was wrong that
 epoch, and a red dashed line where a stuck run started again. It needs Python 3 with matplotlib (and pyserial to read the Nano
 directly):
@@ -286,6 +351,7 @@ To make a log from the simulated board yourself:
 ```
 g++ -std=gnu++17 -O2 -Ilib/eqprop_core/src -Ilib/eqprop_sim/src tools/sim_log.cpp lib/eqprop_core/src/*.cpp lib/eqprop_sim/src/*.cpp -o /tmp/sim_log
 /tmp/sim_log 2 1.0 5 > my_log.txt          # runs, ADC noise in LSB, seed
+/tmp/sim_log 1 1.0 5 11 > and_log.txt      # the same with SW1 and SW2 at 1: AND
 python3 -m unittest tools/test_plot_training.py   # the script's tests
 ```
 
@@ -382,9 +448,9 @@ read about 60 uV even on a board with almost no noise.
 `tools/board_xor_revb1.py` is the one place the board's network is
 written down: the sources (X1, its complement, X2, its complement, V_LOW,
 V_HIGH), the nodes and their ADC inputs, each weight's two ends and its
-pot and wiper, the pumps and their DAC channels, the dataset, and the
-part values. The network itself (which weight joins what, the nudge
-signs, the rails, the dataset, the pot model) is the repo's
+pot and wiper, the pumps and their DAC channels, the functions it can
+train with the switch position that picks each, and the part values. The network itself (which weight joins what, the nudge
+signs, the rails, the XOR dataset, the pot model) is the repo's
 `make_xor_network()` in `sim/eqprop/xor.py`, numbered the same way. The
 board details the Python `Network` doesn't have (pot chips and wipers,
 chip selects, ADC inputs, DAC channels, comparator thresholds, pump
@@ -481,6 +547,8 @@ limit that matters for these builds. Built with LTO as PlatformIO does:
 | Same, Wire build (`nano_wire`) | 30,044 | 767 |
 | Feature 9 | 28,642 | 556 |
 | Feature 9, Wire build (`nano_wire`) | 30,434 | 772 |
+| Feature 10 | 28,614 | 558 |
+| Feature 10, Wire build (`nano_wire`) | 30,406 | 774 |
 
 With the old bootloader (`board = nanoatmega328`) the limit is 30,720
 bytes, and Feature 8 pushed the Wire build past it (30,970). So the build
@@ -492,6 +560,13 @@ Feature 8 itself costs about 280 bytes of flash and 2 of RAM.
 Feature 9 costs about 390 bytes of flash and 5 of RAM. The Wire build
 still fits a Nano with the old bootloader (30,720 bytes), with about
 290 bytes to spare.
+
+Feature 10 adds about 490 bytes, which the Wire build didn't have. Four
+large functions with one caller each (`calibrate`, `run`, `epoch` and the
+serial `e`) are now kept out of their callers (`EQ_NOINLINE`), which saves
+about 510: merged into one, they cost the compiler extra code to juggle
+values. The price is about 150 bytes more stack at the deepest point of
+training, out of about 1,270 free in the Wire build.
 
 What the size work changed:
 
@@ -523,7 +598,7 @@ the fields, so a spreadsheet or a Python script can read it directly.
 POST,<test>,<check>,<value>,<min>,<max>,<unit>,<PASS|WARN|FAIL|SKIP|INFO>
 ```
 
-The first line names the firmware (today `EQPROP,firmware,0.5.0,hold-to-wipe`). The last is
+The first line names the firmware (today `EQPROP,firmware,0.6.0,function-picker`). The last is
 one of:
 
 - `POST,0,result,0,0,0,code,PASS`: every check matched the circuit model.
@@ -645,17 +720,18 @@ test/test_encoding/       SPI and I2C command words, number formatting
 test/test_led/            self-test light (steady on / fast flash)
 test/test_post/           self-test against the simulated board, with injected faults, low ADC noise and buffer offsets
                           (incl. ADC stuck busy and I2C timeouts)
-test/test_train/          calibration and XOR training across part tolerances, restart when stuck, low noise, buffer offsets
-test/test_store/          EEPROM image: round trip, blank, corrupt, old version, other layout
+test/test_train/          calibration and training (XOR across part tolerances, the other functions on many starts), restart when stuck, low noise, buffer offsets
+test/test_store/          EEPROM image: round trip per function, blank, corrupt, old version, other layout,
+                          images from before the function picker
 test/test_app/            SW3 (debounce, held at power-on, stop, hold to
                           wipe), auto-stop, L LED states, failed runs and
                           retry, ADC lost mid-run, restore, wipe across a
-                          power cycle
+                          power cycle, SW1/SW2 picking the function
 test/test_twi/            I2C driver timeouts against a fake TWI unit (test/fake_avr)
 test_avr/twi_master/      I2C driver on a simulated ATmega328P (simavr), not part of pio test
-tools/board_xor_revb1.py  the network description (one source of truth)
+tools/board_xor_revb1.py  the network and its functions (one source of truth)
 tools/gen_board_map.py    writes board_map.h/.cpp from it; --check for drift
-tools/test_gen_board_map.py  its tests: drift, checks, pins, repo match, other layout
+tools/test_gen_board_map.py  its tests: drift, checks, functions, pins, repo match, other layout
 tools/plot_training.py    plot a training log (serial port or saved file)
 tools/test_plot_training.py  its tests, against tools/sample_log.txt
 tools/sim_log.cpp         make a log from the simulated board

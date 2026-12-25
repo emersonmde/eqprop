@@ -1,6 +1,6 @@
 // Standalone use on the simulated board: the SW3 button (debounce, held
 // at power-on, stop, hold to wipe), auto-stop, saving, the L LED states
-// and inference.
+// and inference; and the function picked by SW1/SW2.
 #include <stdio.h>
 
 #include <stdlib.h>
@@ -24,6 +24,20 @@ void setUp() {}
 void tearDown() {}
 
 namespace {
+// The functions SW1 and SW2 pick, written out here rather than read from
+// the board map.
+struct Pick {
+  const char* name;
+  bool sw1, sw2;
+  bool (*answer)(bool x1, bool x2);
+  const char* cases;  // the CASES line's samples
+};
+const Pick kXor = {"XOR", false, false, [](bool a, bool b) { return a != b; }, "00:0,01:300,10:300,11:0"};
+const Pick kAnd = {"AND", true, true, [](bool a, bool b) { return a && b; }, "00:0,01:0,10:0,11:300"};
+const Pick kOr = {"OR", true, false, [](bool a, bool b) { return a || b; }, "00:0,01:300,10:300,11:300"};
+const Pick kNand = {"NAND", false, true, [](bool a, bool b) { return !(a && b); }, "00:300,01:300,10:300,11:0"};
+const Pick* const kPicks[4] = {&kXor, &kAnd, &kOr, &kNand};
+
 // One board with its firmware objects, run like setup() + loop().
 struct Rig {
   Board b;
@@ -46,11 +60,7 @@ struct Rig {
       b.delayMs(5);
     }
   }
-  bool eepromValid() {
-    uint16_t taps[kMaxNetWeights];
-    Calibration cal;
-    return WeightStore(b, net).load(taps, cal) == store::kOk;
-  }
+  bool eepromValid() { return eepromStatus() == store::kOk; }
   size_t linesWith(const char* text) {
     size_t n = 0;
     for (const auto& l : b.lines()) n += l.find(text) != std::string::npos;
@@ -72,7 +82,8 @@ struct Rig {
   store::Status eepromStatus() {
     uint16_t taps[kMaxNetWeights];
     Calibration cal;
-    return WeightStore(b, net).load(taps, cal);
+    uint8_t f;
+    return WeightStore(b, net).load(taps, cal, f);
   }
   // Untrained: the comparator reads 0 for every input (01 and 10 wrong).
   bool zeroOnSwitches() {
@@ -87,11 +98,28 @@ struct Rig {
     runUntil(t + 400);
     TEST_ASSERT_EQUAL_STRING("PASS", doneResult().c_str());
   }
-  bool xorOnSwitches() {
-    return b.truePrediction(false, false) < 0.132 && b.truePrediction(true, false) > 0.163 &&
-           b.truePrediction(false, true) > 0.163 && b.truePrediction(true, true) < 0.132;
+  bool xorOnSwitches() { return showsOnSwitches(kXor); }
+  // The comparator gives this function's answer for every input.
+  bool showsOnSwitches(const Pick& p) {
+    for (int x = 0; x < 4; x++) {
+      double v = b.truePrediction(x & 1, x & 2);
+      if (p.answer(x & 1, x & 2) ? v <= 0.163 : v >= 0.132) return false;
+    }
+    return true;
+  }
+  // What the last FUNCTION line named, "" if there was none.
+  std::string functionLine() {
+    std::string out;
+    for (const auto& l : b.lines())
+      if (l.rfind("FUNCTION,", 0) == 0) out = l.substr(9);
+    return out;
   }
 };
+
+// A new board (other noise) with this one's EEPROM, as after a power cycle.
+void copyEeprom(Rig& to, Rig& from) {
+  for (uint16_t a = 0; a < 64; a++) to.b.eepromWrite(a, from.b.eepromRead(a));
+}
 }  // namespace
 
 void test_no_press_no_training() {
@@ -470,6 +498,186 @@ void test_wipe_survives_power_cycle_then_trains() {
   TEST_ASSERT_TRUE(r2.xorOnSwitches());
 }
 
+// Each switch position trains its own function: the log names it, every
+// case's L LED and CASES target are that function's, the trained board
+// gives its answers with the switches as inputs again, and the weights
+// come back as that function after a power cycle with the switches moved.
+void test_switches_pick_the_function() {
+  for (const Pick* p : kPicks) {
+    Config c;
+    c.switchX1 = p->sw1;
+    c.switchX2 = p->sw2;
+    Rig r(c);
+    r.boot();
+    TEST_ASSERT_EQUAL_STRING("", r.functionLine().c_str());
+    size_t before = r.b.drives().size();
+    r.pressAndTrain();
+    TEST_ASSERT_EQUAL_STRING(p->name, r.functionLine().c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, r.linesWith((std::string("CASES,163,132,20,") + p->cases).c_str()));
+    // Skip calibration's drives (LED off): from the first lit one on, every
+    // drive is a training case.
+    const auto& d = r.b.drives();
+    size_t i = before;
+    while (i < d.size() && !d[i].led) i++;
+    size_t checked = 0;
+    for (; i < d.size(); i++, checked++) TEST_ASSERT_EQUAL(p->answer(d[i].x1, d[i].x2), d[i].led);
+    TEST_ASSERT_TRUE(checked > 40);
+    TEST_ASSERT_TRUE(r.showsOnSwitches(*p));
+    TEST_ASSERT_FALSE(r.b.inputsDriven());
+    TEST_ASSERT_EQUAL_UINT16(p->sw1 ? 819 : 204, r.b.readInputSense(0));
+    TEST_ASSERT_EQUAL_UINT16(p->sw2 ? 819 : 204, r.b.readInputSense(1));
+
+    c.seed = 77;
+    c.switchX1 = !p->sw1;
+    Rig r2(c);
+    copyEeprom(r2, r);
+    r2.boot();
+    TEST_ASSERT_TRUE(r2.app.restored());
+    TEST_ASSERT_EQUAL_STRING(p->name, r2.functionLine().c_str());
+    TEST_ASSERT_EQUAL(Controller::kLightTrained, r2.app.light());
+    TEST_ASSERT_TRUE(r2.showsOnSwitches(*p));
+    // Serial 'e' checks against the loaded function.
+    EpochResult e;
+    TEST_ASSERT_TRUE(r2.trainer.evaluate(e));
+    r2.trainer.rest();
+    TEST_ASSERT_TRUE(e.correct);
+  }
+}
+
+// The switches count when SW3 is let go: moving them while it is held
+// changes the pick, moving them during training or afterwards doesn't.
+void test_switches_are_read_when_training_starts() {
+  Rig r;
+  r.boot();
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 1000);
+  r.runUntil(t + 600);
+  r.b.setSwitches(true, true);
+  r.runUntil(t + 1500);
+  TEST_ASSERT_EQUAL_STRING("PASS", r.doneResult().c_str());
+  TEST_ASSERT_EQUAL_STRING("AND", r.functionLine().c_str());
+  r.b.setSwitches(false, true);
+  r.runUntil(r.b.millis() + 2000);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("FUNCTION,"));
+  TEST_ASSERT_TRUE(r.showsOnSwitches(kAnd));
+}
+
+// Pressing again with the switches moved trains the new function over the
+// old one. Stopped before it is right, nothing is saved: 'r' (and a power
+// cycle) bring the old function back, name and all.
+void test_other_function_replaces_or_leaves_the_saved_one() {
+  Rig r;
+  r.boot();
+  r.pressAndTrain();  // XOR
+  r.b.setSwitches(true, true);
+  uint32_t t = r.b.millis();
+  r.b.pressButton(t + 100, 150);
+  r.b.pressButton(t + 100 + 5000, 300);  // two epochs in
+  r.runUntil(t + 400);
+  TEST_ASSERT_EQUAL_STRING("STOPPED", r.doneResult().c_str());
+  TEST_ASSERT_EQUAL_STRING("AND", r.functionLine().c_str());
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,saved"));  // the XOR run's
+  TEST_ASSERT_TRUE(r.app.restoreSaved());
+  TEST_ASSERT_EQUAL_STRING("XOR", r.functionLine().c_str());
+  TEST_ASSERT_TRUE(r.xorOnSwitches());
+  r.runUntil(r.b.millis() + 1000);
+  r.pressAndTrain();  // the switches still say AND
+  TEST_ASSERT_TRUE(r.showsOnSwitches(kAnd));
+  Rig r2;
+  copyEeprom(r2, r);
+  r2.boot();
+  TEST_ASSERT_EQUAL_STRING("AND", r2.functionLine().c_str());
+  TEST_ASSERT_TRUE(r2.showsOnSwitches(kAnd));
+}
+
+// Weights trained on XOR and saved by firmware 0.5.0 (this image is from a
+// nominal simulated board running it) load and show XOR.
+void test_xor_weights_from_0_5_0_still_load() {
+  const uint8_t kOld[53] = {
+      0x45, 0x51, 0x01, 0x10, 0xA6, 0x0B, 0xEC, 0x00, 0xF3, 0x00, 0xFB, 0x00, 0xFD, 0x00,
+      0xF1, 0x00, 0xF1, 0x00, 0xFC, 0x00, 0xFC, 0x00, 0xFE, 0x00, 0xF0, 0x00, 0xF4, 0x00,
+      0xFE, 0x00, 0xAB, 0x00, 0xFD, 0x00, 0xFE, 0x00, 0xE8, 0x00, 0x02, 0x00, 0x06, 0xE8,
+      0x03, 0xC5, 0x09, 0xC4, 0x09, 0xF5, 0x01, 0xF5, 0x01, 0xB5, 0x49};
+  Config c;
+  c.switchX1 = c.switchX2 = true;  // where they sit doesn't matter here
+  Rig r(c);
+  for (uint16_t a = 0; a < sizeof kOld; a++) r.b.eepromWrite(a, kOld[a]);
+  r.boot();
+  TEST_ASSERT_TRUE(r.app.restored());
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,restored,0"));
+  TEST_ASSERT_EQUAL_STRING("XOR", r.functionLine().c_str());
+  TEST_ASSERT_TRUE(r.xorOnSwitches());
+}
+
+// The 3 s hold forgets any function's weights, for good, and the next
+// press trains whatever the switches say then.
+void test_wipe_then_another_function() {
+  for (const Pick* p : kPicks) {
+    Config c;
+    c.switchX1 = p->sw1;
+    c.switchX2 = p->sw2;
+    Rig r(c);
+    r.boot();
+    r.pressAndTrain();
+    uint32_t t = r.b.millis();
+    r.b.pressButton(t + 100, 3500);
+    r.runUntil(t + 5000);
+    TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("WEIGHTS,cleared"));
+    TEST_ASSERT_EQUAL(store::kBadMarker, r.eepromStatus());
+    TEST_ASSERT_TRUE(r.zeroOnSwitches());
+    Rig r2;
+    copyEeprom(r2, r);
+    r2.boot();
+    TEST_ASSERT_FALSE(r2.app.restored());
+    TEST_ASSERT_EQUAL_STRING("", r2.functionLine().c_str());
+    TEST_ASSERT_TRUE(r2.zeroOnSwitches());
+    r2.b.setSwitches(!p->sw1, !p->sw2);
+    r2.pressAndTrain();
+    for (const Pick* q : kPicks)
+      if (q->sw1 != p->sw1 && q->sw2 != p->sw2) {
+        TEST_ASSERT_EQUAL_STRING(q->name, r2.functionLine().c_str());
+        TEST_ASSERT_TRUE(r2.showsOnSwitches(*q));
+      }
+  }
+}
+
+// The ADC drops out during calibration, which leaves the inputs driven to
+// 00. The retry still reads the switches, not the Nano's own drive.
+void test_retry_after_failed_calibration_reads_the_switches() {
+  uint32_t t;
+  {
+    Rig probe;
+    probe.boot();
+    t = probe.b.millis();
+  }
+  Config c;
+  c.switchX1 = c.switchX2 = true;
+  c.adcLostAtMs = t + 300;   // SW3 let go at 250: calibration has begun
+  c.adcBackAtMs = t + 3000;
+  Rig r(c);
+  r.boot();
+  r.b.pressButton(t + 100, 150);
+  r.runUntil(t + 2000);
+  TEST_ASSERT_EQUAL_UINT32(1, r.linesWith("TRAIN,done,0,FAIL,calibration"));
+  TEST_ASSERT_TRUE(r.b.inputsDriven());  // what this test is about
+  r.b.pressButton(t + 4000, 150);
+  r.runUntil(t + 4300);
+  TEST_ASSERT_EQUAL_STRING("PASS", r.doneResult().c_str());
+  TEST_ASSERT_EQUAL_STRING("AND", r.functionLine().c_str());
+  TEST_ASSERT_TRUE(r.showsOnSwitches(kAnd));
+}
+
+// A serial 't' reads the switches too (it calls train() directly).
+void test_serial_train_reads_the_switches() {
+  Config c;
+  c.switchX2 = true;
+  Rig r(c);
+  r.boot();
+  TEST_ASSERT_TRUE(r.app.train(5).passed);
+  TEST_ASSERT_EQUAL_STRING("NAND", r.functionLine().c_str());
+  TEST_ASSERT_TRUE(r.showsOnSwitches(kNand));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_no_press_no_training);
@@ -489,5 +697,12 @@ int main() {
   RUN_TEST(test_stop_press_let_go_early_keeps_weights);
   RUN_TEST(test_hold_after_failed_run_wipes);
   RUN_TEST(test_wipe_survives_power_cycle_then_trains);
+  RUN_TEST(test_switches_pick_the_function);
+  RUN_TEST(test_switches_are_read_when_training_starts);
+  RUN_TEST(test_other_function_replaces_or_leaves_the_saved_one);
+  RUN_TEST(test_xor_weights_from_0_5_0_still_load);
+  RUN_TEST(test_wipe_then_another_function);
+  RUN_TEST(test_retry_after_failed_calibration_reads_the_switches);
+  RUN_TEST(test_serial_train_reads_the_switches);
   return UNITY_END();
 }

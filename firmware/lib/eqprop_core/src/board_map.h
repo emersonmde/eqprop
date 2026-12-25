@@ -62,6 +62,10 @@ extern const char kPotName[kNumPots][4] EQ_PROGMEM;  // read with FlashStr{kPotN
 enum Node : uint8_t { kH1 = 0, kH2 = 1, kYP = 2, kYN = 3 };
 constexpr uint8_t kNumNodes = 4;
 extern const char kNodeName[kNumNodes][3] EQ_PROGMEM;  // read with FlashStr{kNodeName[i]}
+// Functions the board can train, indexed by the input switches when training
+// starts (bit 0 = first input).
+constexpr uint8_t kNumFunctions = 4;
+extern const char kFunctionName[kNumFunctions][5] EQ_PROGMEM;
 constexpr uint8_t kAdsAddress = 0x48;
 
 // MCP4822 channel of each pump (0 = A, 1 = B). Each Howland pump sources
@@ -80,7 +84,7 @@ extern const Source kSources[6] EQ_PROGMEM;
 extern const NetNode kNodes[4] EQ_PROGMEM;
 extern const NetWeight kWeights[16] EQ_PROGMEM;
 extern const Pump kPumps[2] EQ_PROGMEM;
-extern const Sample kSamples[4] EQ_PROGMEM;
+extern const Sample kSamples[16] EQ_PROGMEM;  // each function's in turn
 }  // namespace xor_revb1
 
 // The 2-2-1 XOR network on Rev B.1, as a board type (network.h).
@@ -89,7 +93,7 @@ extern const Sample kSamples[4] EQ_PROGMEM;
 struct XorRevB1 {
   static constexpr Network net() {
     return Network{
-        2, 6, 4, 16, 2, 4,  // inputs, sources, nodes, weights, pumps, samples
+        2, 6, 4, 16, 2, 4, 4,  // inputs, sources, nodes, weights, pumps, samples, functions
         xor_revb1::kSources, xor_revb1::kNodes, xor_revb1::kWeights,
         xor_revb1::kPumps, xor_revb1::kSamples,
         kVLowRatio, kVHighRatio,

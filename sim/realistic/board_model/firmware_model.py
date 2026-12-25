@@ -189,12 +189,13 @@ def train(hw: SimHardware, cfg: FirmwareConfig, log_every=0):
     return out
 
 
-def evaluate(ph, taps, zero_codes, margin=0.0):
-    """Noise-free truth for trained taps: predictions and what the LEDs show."""
+def evaluate(ph, taps, zero_codes, margin=0.0, patterns=PATTERNS):
+    """Noise-free truth for trained taps: predictions and what the LEDs show.
+    patterns: the function to judge them against (inputs and target volts), XOR by default."""
     va = ph.dac_voltage("A", zero_codes[0])
     vb = ph.dac_voltage("B", zero_codes[1])
     preds, leds, ok = [], [], True
-    for x, target in PATTERNS:
+    for x, target in patterns:
         st = ph.solve(taps, x, vdac=(va, vb))
         preds.append(st["YP"] - st["YN"])
         cls = ph.led_class(st, margin)

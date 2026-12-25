@@ -4,7 +4,7 @@
 // At power-on the Nano checks the rail, the ADC, all 8 pots, the input
 // muxes, both pumps and the analog nodes (about 3 seconds). After a pass,
 // weights saved by an earlier training run are loaded, so SW1/SW2 and the
-// green LEDs show the trained XOR straight away.
+// green LEDs show the trained function straight away.
 //
 // The L LED (one meaning per state, see controller.h):
 //   steady on      self-test passed, nothing trained yet: press SW3
@@ -17,13 +17,15 @@
 //                  everything; a failed training run (epoch limit, ADC
 //                  lost) waits for SW3 to retry.
 //
-// LEARN/STOP (SW3): a short press when not training trains XOR from fresh
-// weights (starting when it is let go); a press while training stops it
-// (the best weights stay, and are saved if they got every case right).
-// Training stops by itself once all four cases are right with margin,
-// and saves the weights. Holding SW3 for 3 seconds wipes the weights (L
-// goes off while held, then steady on): fresh random weights, nothing
-// saved, so the board shows an untrained XOR until it trains again.
+// LEARN/STOP (SW3): a short press when not training trains from fresh
+// weights, starting when it is let go. SW1 and SW2 pick what it learns by
+// where they sit then: both 0 XOR, both 1 AND, only SW1 at 1 OR, only SW2
+// at 1 NAND. Afterwards they are the inputs again. A press while training
+// stops it (the best weights stay, and are saved if they got every case
+// right). Training stops by itself once all four cases are right with
+// margin, and saves the weights. Holding SW3 for 3 seconds wipes the
+// weights (L goes off while held, then steady on): fresh random weights,
+// nothing saved, so the board stays untrained until it trains again.
 //
 // Serial (optional): t = train, e = measure the four cases, r = reload
 // the saved weights, c = wipe them like a 3 s hold. Progress prints as
@@ -52,7 +54,8 @@ bool ledState = false;
 eqprop::PostResult post;
 eqprop::Network net;
 
-void evaluate(eqprop::Trainer& trainer) {
+// Kept out of loop(), like the trainer's large functions (trainer_impl.h).
+EQ_NOINLINE void evaluate(eqprop::Trainer& trainer) {
   eqprop::EpochResult r;
   bool ok = trainer.evaluate(r);
   trainer.rest();
@@ -78,7 +81,7 @@ void setup() {
   Serial.begin(115200);
   // Let the references (1 uF filters) and the USB-C soft start settle.
   delay(250);
-  Serial.println(F("EQPROP,firmware,0.5.0,hold-to-wipe"));
+  Serial.println(F("EQPROP,firmware,0.6.0,function-picker"));
   eqprop::SelfTest test(hal);
   post = test.run();
   light.start(post.passed(), millis());

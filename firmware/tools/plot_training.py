@@ -24,6 +24,11 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 
+# What the switches can pick: answers for inputs 00, 01, 10, 11. A run's
+# CASES line has them, so logs from before the FUNCTION line are named too.
+FUNCTIONS = {"0110": "XOR", "0001": "AND", "0111": "OR", "1110": "NAND"}
+
+
 @dataclass
 class Case:
     label: str        # input bits, input 1 first ("01" = X1 0, X2 1)
@@ -58,6 +63,12 @@ class Run:
     epochs: List[Epoch] = field(default_factory=list)
     restarts: List[int] = field(default_factory=list)  # epochs where a stalled try started again
     result: Optional[str] = None   # PASS, STOPPED, FAIL,<reason>; None while running
+
+    @property
+    def function(self) -> Optional[str]:
+        """XOR, AND, OR or NAND, from the cases; None for anything else."""
+        want = {c.label: "1" if c.expect_high else "0" for c in self.cases}
+        return FUNCTIONS.get("".join(want.get(x, "?") for x in ("00", "01", "10", "11")))
 
 
 class LogParser:
@@ -106,7 +117,8 @@ def parse_lines(lines) -> List[Run]:
 
 
 def summary(run: Run, index: int) -> str:
-    out = [f"run {index}: {len(run.epochs)} epochs, result {run.result or 'still running'}"]
+    name = f"{run.function}, " if run.function else ""
+    out = [f"run {index}: {name}{len(run.epochs)} epochs, result {run.result or 'still running'}"]
     if run.epochs:
         e = run.epochs[-1]
         first_ok = next((x.epoch for x in run.epochs if x.all_ok), None)
@@ -166,7 +178,8 @@ def draw(fig, run: Run, title: str):
     last = run.epochs[-1] if run.epochs else None
     settings = (f"settle {last.settle_ms} ms, avg {last.averaging}, nudge {last.nudge_na} nA"
                 if last else "")
-    fig.suptitle(f"{title}: {run.result or 'training'}  ({settings})", fontsize=10)
+    name = f", {run.function}" if run.function else ""
+    fig.suptitle(f"{title}{name}: {run.result or 'training'}  ({settings})", fontsize=10)
     fig.tight_layout()
 
 

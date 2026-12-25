@@ -16,7 +16,7 @@ component manifest are authoritative for physical pin numbers.
 | D9 | CS_DAC |
 | D10 | CS_POT6; keep configured as inactive-high output when SPI master is used |
 | D11 / D12 / D13 | MOSI / MISO / SCK |
-| A0 / A1 | X1 / X2 analog observation |
+| A0 / A1 | X1 / X2 analog observation; read as SW1/SW2 when training starts, to pick the function |
 | A2 / A3 | CS_POT7 / CS_POT8 |
 | A4 / A5 | I2C SDA / SCL |
 | A6 | LEARN_BUTTON, active low, external pull-up; analog read only |
@@ -36,26 +36,29 @@ the generated files for drift and the network against `sim/eqprop` (`make_xor_ne
    averaging and nudge size.
 3. **Training**: the symmetric-nudge rule of `sim/eqprop/training.py` with a fixed nudge current,
    float accumulators per weight and quantized taps, restart from fresh weights when stuck, and
-   training on to a 30 mV margin once every case is right.
+   training on to a 30 mV margin once every case is right. SW1 and SW2 pick the function by where
+   they sit when training starts: both 0 XOR, both 1 AND, only SW1 at 1 OR, only SW2 at 1 NAND.
 4. **Control and persistence**: SW3 debounce, training started on release of a short press,
    phase-boundary stop, and a 3-second hold that wipes the weights (fresh random weights on the
-   pots, saved image invalidated) so the board can be shown untrained; automatic stop when XOR is
-   learned, EEPROM storage with version and checksum (written only after a passing run), restore
-   at power-on, manual SW1/SW2 control in inference. State is shown on the Nano's L LED and
+   pots, saved image invalidated) so the board can be shown untrained; automatic stop when the
+   function is learned, EEPROM storage with version, checksum and an ID that says which function
+   the weights are for (written only after a passing run), restore at power-on, manual SW1/SW2
+   control in inference. State is shown on the Nano's L LED and
    reported over serial.
 
 ## Verified
 
-- Off-board: 94 native tests against a simulated board, including part tolerances, injected
-  faults, I2C timeouts, SW3 edge cases (including hold to wipe), EEPROM corruption and power-on
-  restore. The realistic
+- Off-board: 105 native tests against a simulated board, including part tolerances, injected
+  faults, I2C timeouts, SW3 edge cases (including hold to wipe), the four switch-picked functions,
+  EEPROM corruption and power-on restore. The realistic
   simulation (`sim/realistic`) also runs the firmware core against a board model with real part
   tolerances, settling and supply effects.
 - On hardware, two B.1 boards on 2026-12-23 ([bench record](bench/2026-12-23-b1-bring-up.md)):
   self-test pass with no warnings, calibration, training to pass (64 and 86 epochs), the four XOR
   patterns by hand on both boards, and standalone USB-C use with restored weights on board 1. The
   default build's own I2C driver worked on both boards; the Wire build was not needed. These ran
-  firmware 0.4.0; the 3-second hold to wipe (0.5.0) has not been tried on a board yet.
+  firmware 0.4.0 and trained XOR only; the 3-second hold to wipe (0.5.0) and picking the function
+  with SW1/SW2 (0.6.0) have not been tried on a board yet.
 
 ## Not yet verified on hardware
 

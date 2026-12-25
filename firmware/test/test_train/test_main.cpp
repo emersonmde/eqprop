@@ -345,6 +345,35 @@ void test_stuck_start_restarts_and_passes() {
   TEST_ASSERT_TRUE(b.truePrediction(true, true) < 0.132);
 }
 
+// A stalled run of another function starts again on that function: this AND
+// start gets stuck, restarts and ends as AND.
+void test_restart_keeps_the_function() {
+  const uint16_t kStuckAnd[16] = {250, 158, 99, 9, 165, 160, 82, 156, 81, 14, 125, 254, 180, 142, 194, 155};
+  int restarted = 0;
+  for (uint32_t seed = 1; seed <= 5; seed++) {
+    Config c;
+    c.seed = seed;
+    Board b(c);
+    PostResult pr = SelfTest(b).run();
+    Trainer t(b);
+    t.begin(pr);
+    TEST_ASSERT_TRUE(t.calibrate());
+    t.setFunction(3);  // AND: both switches at 1
+    t.randomizeWeights(1);
+    t.setTaps(kStuckAnd);
+    TrainResult r = t.run(kMaxEpochs, 0);
+    printf("  AND from a stuck start, noise seed %u: %s after %u epochs, %u restart(s)\n", seed,
+           r.passed ? "PASS" : "FAIL", r.epochs, r.restarts);
+    TEST_ASSERT_TRUE(r.passed);
+    if (r.restarts) restarted++;
+    TEST_ASSERT_TRUE(b.truePrediction(false, false) < 0.132);
+    TEST_ASSERT_TRUE(b.truePrediction(true, false) < 0.132);
+    TEST_ASSERT_TRUE(b.truePrediction(false, true) < 0.132);
+    TEST_ASSERT_TRUE(b.truePrediction(true, true) > 0.163);
+  }
+  TEST_ASSERT_TRUE(restarted > 0);
+}
+
 // A run that never improves restarts every kStallEpochs, kMaxRestarts
 // times and no more, each time from fresh weights in the middle of the
 // range, and still ends on the best weights it measured.
@@ -452,7 +481,7 @@ void test_saved_weights_survive_power_cycle() {
   TEST_ASSERT_TRUE(t.run(kMaxEpochs, 0).passed);
   uint16_t taps[kMaxNetWeights];
   t.taps(taps);
-  WeightStore(b, net).save(taps, t.calibration());
+  WeightStore(b, net).save(taps, t.calibration(), t.function());
 
   c.seed = 99;  // different noise after the power cycle
   Board b2(c);
@@ -463,7 +492,9 @@ void test_saved_weights_survive_power_cycle() {
   t2.begin(pr2);
   uint16_t got[kMaxNetWeights];
   Calibration cal = t2.calibration();
-  TEST_ASSERT_EQUAL_UINT8(store::kOk, st2.load(got, cal));
+  uint8_t f = 0xEE;
+  TEST_ASSERT_EQUAL_UINT8(store::kOk, st2.load(got, cal, f));
+  TEST_ASSERT_EQUAL_UINT8(0, f);
   TEST_ASSERT_EQUAL_UINT16_ARRAY(taps, got, net.nWeights);
   t2.setCalibration(cal);
   t2.setTaps(got);
@@ -498,6 +529,37 @@ void test_many_starts() {
   TEST_ASSERT_TRUE(worst <= kReasonableEpochs);
 }
 
+// The same for the functions the switches pick besides XOR (1 OR, 2 NAND,
+// 3 AND), checked against the comparator thresholds.
+void test_many_starts_of_the_other_functions() {
+  const uint8_t kAnswers[4] = {0b0110, 0b1110, 0b0111, 0b1000};  // bit x: answer for inputs x (X1 = bit 0)
+  for (uint8_t f = 1; f < 4; f++) {
+    uint32_t worst = 0, sum = 0;
+    const uint32_t n = 20;
+    for (uint32_t s = 1; s <= n; s++) {
+      Config c;
+      c.seed = s;
+      Board b(c);
+      PostResult pr = SelfTest(b).run();
+      Trainer t(b);
+      t.begin(pr);
+      TEST_ASSERT_TRUE(t.calibrate());
+      t.setFunction(f);
+      t.randomizeWeights(s * 7919u);
+      TrainResult r = t.run(kMaxEpochs, 0);
+      TEST_ASSERT_TRUE(r.passed);
+      for (uint8_t x = 0; x < 4; x++) {
+        double v = b.truePrediction(x & 1, x & 2);
+        TEST_ASSERT_TRUE((kAnswers[f] >> x) & 1 ? v > 0.163 + kTrueMarginV : v < 0.132 - kTrueMarginV);
+      }
+      sum += r.epochs;
+      if (r.epochs > worst) worst = r.epochs;
+    }
+    printf("  %s, %u starts: mean %u epochs, worst %u\n", kFunctionName[f], n, sum / n, worst);
+    TEST_ASSERT_TRUE(worst <= kReasonableEpochs);
+  }
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_weight_resistance_matches_datasheet);
@@ -515,8 +577,10 @@ int main() {
   RUN_TEST(test_slow_settling);
   RUN_TEST(test_saved_weights_survive_power_cycle);
   RUN_TEST(test_many_starts);
+  RUN_TEST(test_many_starts_of_the_other_functions);
   RUN_TEST(test_stuck_start_fails_without_restart);
   RUN_TEST(test_stuck_start_restarts_and_passes);
+  RUN_TEST(test_restart_keeps_the_function);
   RUN_TEST(test_restart_limit);
   RUN_TEST(test_trains_on_for_margin);
   RUN_TEST(test_margin_cap);

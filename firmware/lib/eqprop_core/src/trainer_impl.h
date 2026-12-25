@@ -3,6 +3,10 @@
 #pragma once
 #include <math.h>
 
+// Keep a large function out of its caller: each has one caller, and merged
+// into Controller::train the compiler spends about 460 bytes more flash.
+#define EQ_NOINLINE __attribute__((noinline))
+
 namespace eqprop {
 
 // Out-of-line definitions of the compile-time constants (C++11 needs these
@@ -13,6 +17,7 @@ template <class B> constexpr uint8_t TrainerFor<B>::kNodes;
 template <class B> constexpr uint8_t TrainerFor<B>::kWeights;
 template <class B> constexpr uint8_t TrainerFor<B>::kPumps;
 template <class B> constexpr uint8_t TrainerFor<B>::kSamples;
+template <class B> constexpr uint8_t TrainerFor<B>::kFunctions;
 
 namespace train {
 constexpr ads1115::Pga kPga = ads1115::kFsr4096;
@@ -181,7 +186,7 @@ bool TrainerFor<B>::settleTime(uint8_t which, uint16_t bandUv, uint16_t& ms) {
 }
 
 template <class B>
-bool TrainerFor<B>::calibrate() {
+EQ_NOINLINE bool TrainerFor<B>::calibrate() {
   writeTaps();
   applyInputs(0);
   setPumps(0);
@@ -276,8 +281,7 @@ bool TrainerFor<B>::expectHigh(const Sample& s) {
 // Free phase for sample i: drive its inputs, pumps at zero, read the
 // prediction, score it. Returns false if the ADC stopped answering.
 template <class B>
-bool TrainerFor<B>::freePhase(uint8_t i, Sample& s, float& err, EpochResult& r) {
-  s = loadP(&net().samples[i]);
+bool TrainerFor<B>::freePhase(uint8_t i, const Sample& s, float& err, EpochResult& r) {
   applyInputs(s.inputs);
   setPumps(0);
   hal_.delayMs(cal_.settleMs);
@@ -306,7 +310,7 @@ bool TrainerFor<B>::evaluate(EpochResult& r) {
   r = EpochResult();
   r.correct = true;
   for (uint8_t i = 0; i < kSamples; i++) {
-    Sample s;
+    Sample s = sample(i);
     float err;
     if (!freePhase(i, s, err, r)) return false;
   }
@@ -314,22 +318,21 @@ bool TrainerFor<B>::evaluate(EpochResult& r) {
 }
 
 template <class B>
-bool TrainerFor<B>::epoch(EpochResult& r) {
+EQ_NOINLINE bool TrainerFor<B>::epoch(EpochResult& r) {
   float grad[kWeights];
   for (uint8_t k = 0; k < kWeights; k++) grad[k] = 0;
   r = EpochResult();
   r.correct = true;
   const float nudge = cal_.nudgeNa * 1e-9f;
   for (uint8_t i = 0; i < kSamples; i++) {
-    Sample s;
+    Sample s = sample(i);
     float err;
     if (hooks) {
       if (hooks->stopRequested()) {
         r.stopped = true;
         return false;
       }
-      Sample peek = loadP(&net().samples[i]);
-      hooks->onSample(i, expectHigh(peek));
+      hooks->onSample(i, expectHigh(s));
     }
     if (!freePhase(i, s, err, r)) return false;
 
@@ -369,7 +372,7 @@ bool TrainerFor<B>::epoch(EpochResult& r) {
 }
 
 template <class B>
-TrainResult TrainerFor<B>::run(uint16_t maxEpochs, uint16_t logEvery) {
+EQ_NOINLINE TrainResult TrainerFor<B>::run(uint16_t maxEpochs, uint16_t logEvery) {
   TrainResult res;
   uint8_t streak = 0;
   uint16_t cur[kWeights], best[kWeights];
@@ -380,6 +383,7 @@ TrainResult TrainerFor<B>::run(uint16_t maxEpochs, uint16_t logEvery) {
   uint16_t sinceRight = 0;  // epochs since this try was first right (0 = not yet)
   if (logEvery) {
     Network n = net();
+    n.samples += function() * kSamples;
     train::logCases(hal_, n);
   }
   for (uint16_t e = 0; e < maxEpochs; e++) {

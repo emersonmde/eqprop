@@ -44,6 +44,7 @@ struct Config {
   bool missingAdc = false;
   bool adcStuckBusy = false;  // answers, but a conversion never finishes
   uint32_t adcLostAtMs = 0;   // from this board time on the ADC stops answering (0 = never)
+  uint32_t adcBackAtMs = 0;   // and answers again from this time on (0 = never)
   bool missingDac = false;  // stays in power-on shutdown
   bool deadPumpYP = false;  // pump into YP gives no current
   bool swapAdcH1H2 = false;
@@ -88,6 +89,12 @@ class Board final : public Hal {
   // SW3: pressed from atMs for forMs; bounceMs of chatter after each edge.
   void pressButton(uint32_t atMs, uint32_t forMs, uint8_t bounceMs = 0) {
     presses_.push_back({atMs, atMs + forMs, bounceMs});
+  }
+  // Flip SW1/SW2 to new positions (Config sets where they start).
+  void setSwitches(bool x1, bool x2) {
+    changed();
+    cfg_.switchX1 = x1;
+    cfg_.switchX2 = x2;
   }
   void holdButtonAtPowerOn(uint32_t untilMs) { presses_.push_back({0, untilMs, 0}); }
   uint16_t buttonRawOverride = 0xFFFF;  // fixed raw reading, if set

@@ -8,6 +8,7 @@ namespace eqprop {
 
 const char kPotName[kNumPots][4] EQ_PROGMEM = {"U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13"};
 const char kNodeName[kNumNodes][3] EQ_PROGMEM = {"H1", "H2", "YP", "YN"};
+const char kFunctionName[kNumFunctions][5] EQ_PROGMEM = {"XOR", "OR", "NAND", "AND"};
 
 // ---------------- The 2-2-1 XOR network on Rev B.1 ----------------
 //
@@ -51,11 +52,23 @@ const Pump kPumps[2] EQ_PROGMEM = {
     {3, kDacYN, -1},  // DAC B into YN
 };
 // Prediction = YP - YN.
-const Sample kSamples[4] EQ_PROGMEM = {
-    {0b00, 0},    // X1X2 = 00
-    {0b10, 300},  // X1X2 = 01
-    {0b01, 300},  // X1X2 = 10
-    {0b11, 0},    // X1X2 = 11
+const Sample kSamples[16] EQ_PROGMEM = {
+    {0b00, 0},    // XOR, X1X2 = 00
+    {0b10, 300},  // XOR, X1X2 = 01
+    {0b01, 300},  // XOR, X1X2 = 10
+    {0b11, 0},    // XOR, X1X2 = 11
+    {0b00, 0},    // OR, X1X2 = 00
+    {0b10, 300},  // OR, X1X2 = 01
+    {0b01, 300},  // OR, X1X2 = 10
+    {0b11, 300},  // OR, X1X2 = 11
+    {0b00, 300},  // NAND, X1X2 = 00
+    {0b10, 300},  // NAND, X1X2 = 01
+    {0b01, 300},  // NAND, X1X2 = 10
+    {0b11, 0},    // NAND, X1X2 = 11
+    {0b00, 0},    // AND, X1X2 = 00
+    {0b10, 0},    // AND, X1X2 = 01
+    {0b01, 0},    // AND, X1X2 = 10
+    {0b11, 300},  // AND, X1X2 = 11
 };
 }  // namespace xor_revb1
 

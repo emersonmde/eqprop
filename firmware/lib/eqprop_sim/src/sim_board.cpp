@@ -153,7 +153,8 @@ uint16_t Board::spi16(uint8_t dev, uint16_t word) {
 
 bool Board::adcGone() const {
   // A lost ADC (or stuck bus) costs the driver its 3 ms timeout per call.
-  return cfg_.missingAdc || (cfg_.adcLostAtMs && now_ >= cfg_.adcLostAtMs);
+  bool back = cfg_.adcBackAtMs && now_ >= cfg_.adcBackAtMs;
+  return cfg_.missingAdc || (cfg_.adcLostAtMs && now_ >= cfg_.adcLostAtMs && !back);
 }
 
 bool Board::timedOut() {

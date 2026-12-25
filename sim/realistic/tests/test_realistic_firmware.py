@@ -27,6 +27,16 @@ def test_firmware_trains_a_sampled_board():
     assert r["fw_result"] == "PASS" and r["true_ok"]
 
 
+@pytest.mark.parametrize("switches, name", [((0, 0), "XOR"), ((1, 1), "AND"), ((1, 0), "OR"), ((0, 1), "NAND")])
+def test_switches_pick_the_function(switches, name):
+    """SW1/SW2 pick what SW3 trains; the board then really does it (LEDs judged by the board model)."""
+    from fwsim.run import run_board
+
+    r = run_board(1, sw=switches)
+    assert r["function"] == name
+    assert r["fw_result"] == "PASS" and r["true_ok"]
+
+
 @pytest.mark.parametrize("switches, settle_ms", [((0, 0), 10), ((0, 1), 0)])
 def test_input_settle_depends_on_the_switches(switches, settle_ms):
     """Board 1's 10 ms input settle: the Nano drives MUX_A/B against SW1/SW2 (10k each)."""

@@ -21,6 +21,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(2, len(self.runs))
         for r in self.runs:
             self.assertEqual("PASS", r.result)
+            self.assertEqual("XOR", r.function)
             self.assertEqual((163, 132, 20), (r.high_mv, r.low_mv, r.margin_mv))
             self.assertEqual(["00", "01", "10", "11"], [c.label for c in r.cases])
             self.assertEqual([False, True, True, False], [c.expect_high for c in r.cases])
@@ -66,6 +67,22 @@ class ParseTest(unittest.TestCase):
         self.assertEqual("PASS", runs[0].result)
         self.assertIn("fresh weights at epoch 151, 302", pt.summary(runs[0], 1))
         self.assertEqual([], self.runs[0].restarts)
+
+    def test_function_is_named_from_the_cases(self):
+        for targets, name in (("0,300,300,0", "XOR"), ("0,0,0,300", "AND"),
+                              ("0,300,300,300", "OR"), ("300,300,300,0", "NAND"),
+                              ("300,0,0,300", None)):
+            cases = ",".join(f"{b}:{t}" for b, t in zip(("00", "01", "10", "11"), targets.split(",")))
+            epoch = "EPOCH,1,0.09,2,6,1000,1.0,1,2.0,0,3.0,0,4.0,1"
+            # A log from before the FUNCTION line reads the same as a new one.
+            old = pt.parse_lines(["MODE,training", "CASES,163,132,20," + cases, epoch])
+            new = pt.parse_lines(["WEIGHTS,restored,0", "FUNCTION,XOR", "MODE,training", f"FUNCTION,{name}",
+                                  "CASES,163,132,20," + cases, epoch])
+            for runs in (old, new):
+                self.assertEqual(1, len(runs))
+                self.assertEqual(name, runs[0].function)
+                self.assertEqual(1, len(runs[0].epochs))
+                self.assertIn(f"run 1: {name + ', ' if name else ''}1 epochs", pt.summary(runs[0], 1))
 
     def test_summary_text(self):
         s = pt.summary(self.runs[-1], 2)

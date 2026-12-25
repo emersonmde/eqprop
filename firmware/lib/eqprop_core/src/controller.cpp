@@ -7,9 +7,9 @@ namespace eqprop {
 using namespace ui;
 
 namespace {
-void say(Hal& hal, FlashStr s) {
+void say(Hal& hal, FlashStr s, FlashStr more = FlashStr{nullptr}) {
   Line l;
-  l.str(s);
+  l.str(s).str(more);
   hal.println(l.c_str());
 }
 }  // namespace
@@ -54,7 +54,8 @@ bool Controller::restoreSaved() {
   WeightStore store(hal_, net_);
   uint16_t taps[kMaxNetWeights];
   Calibration cal = trainer_.calibration();
-  uint8_t s = store.load(taps, cal);
+  uint8_t f;
+  uint8_t s = store.load(taps, cal, f);
   Line l;
   l.str(EQ_FS("WEIGHTS,")).str(s == store::kOk ? EQ_FS("restored,") : EQ_FS("none,")).u32(s);
   hal_.println(l.c_str());
@@ -63,6 +64,8 @@ bool Controller::restoreSaved() {
   const Calibration& now = trainer_.calibration();
   for (uint8_t p = 0; p < kMaxPumps; p++) cal.dacZero[p] = now.dacZero[p];
   trainer_.setCalibration(cal);
+  trainer_.setFunction(f);
+  sayFunction();
   trainer_.setTaps(taps);
   trainer_.rest();
   if (mode_ == kIdle) setLight(kLightTrained);
@@ -128,11 +131,27 @@ void Controller::showPass() {
   }
 }
 
+// The function SW1/SW2 pick: X1 and X2 read as input bits.
+uint8_t Controller::switchFunction() {
+  // A calibration that lost the ADC leaves the inputs driven.
+  hal_.releaseInputs();
+  uint8_t f = hal_.readInputSense(0) > kSwitchHigh ? 1 : 0;
+  if (hal_.readInputSense(1) > kSwitchHigh) f |= 2;
+  return f;
+}
+
+// FUNCTION,<name>: what is being trained, or what loaded weights do.
+void Controller::sayFunction() {
+  say(hal_, EQ_FS("FUNCTION,"), FlashStr{kFunctionName[trainer_.function()]});
+}
+
 TrainResult Controller::train(uint32_t seed) {
   mode_ = kTraining;
   trained_ = true;
   hal_.setLed(false);
   say(hal_, EQ_FS("MODE,training"));
+  trainer_.setFunction(switchFunction());
+  sayFunction();
   TrainResult r;
   bool calibrated = trainer_.calibrate();
   if (calibrated) {
@@ -163,7 +182,7 @@ TrainResult Controller::train(uint32_t seed) {
   if (keep) {
     uint16_t taps[kMaxNetWeights];
     trainer_.taps(taps);
-    WeightStore(hal_, net_).save(taps, trainer_.calibration());
+    WeightStore(hal_, net_).save(taps, trainer_.calibration(), trainer_.function());
     say(hal_, EQ_FS("WEIGHTS,saved"));
   }
   if (r.passed) showPass();

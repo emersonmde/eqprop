@@ -126,6 +126,7 @@ class TrainerFor {
   static constexpr uint8_t kWeights = B::net().nWeights;
   static constexpr uint8_t kPumps = B::net().nPumps;
   static constexpr uint8_t kSamples = B::net().nSamples;
+  static constexpr uint8_t kFunctions = B::net().nFunctions;
   static_assert(kSources <= kMaxSources && kNodes <= kMaxNodes && kWeights <= kMaxNetWeights &&
                     kPumps <= kMaxPumps && kSamples <= kMaxSamples,
                 "network larger than the limits in network.h");
@@ -139,6 +140,10 @@ class TrainerFor {
   bool calibrate();
   const Calibration& calibration() const { return cal_; }
   void setCalibration(const Calibration& c) { cal_ = c; }
+
+  // Which function to train and check against (network.h; 0 at power-on).
+  void setFunction(uint8_t f) { function_ = f; }
+  uint8_t function() const { return kFunctions > 1 ? function_ : 0; }
 
   // Weights: random in the middle of the range (seeded), or given taps.
   // A restart after a stall continues the same random sequence.
@@ -184,7 +189,8 @@ class TrainerFor {
   float sourceVolts(uint8_t s, uint8_t bits) const;
   float terminalVolts(uint8_t t, uint8_t bits, const int32_t* nodeUv) const;
   bool measureNoise(uint16_t& worstUv);
-  bool freePhase(uint8_t i, Sample& s, float& err, EpochResult& r);
+  Sample sample(uint8_t i) const { return loadP(&net().samples[function() * kSamples + i]); }
+  bool freePhase(uint8_t i, const Sample& s, float& err, EpochResult& r);
   bool settleTime(uint8_t which, uint16_t bandUv, uint16_t& ms);
   void writeTaps();
   static bool expectHigh(const Sample& s);
@@ -196,6 +202,7 @@ class TrainerFor {
   Calibration cal_;
   float g_[kWeights];
   float gMin_, gMax_;
+  uint8_t function_ = 0;
   uint32_t rng_ = 0;  // where the next fresh start draws from
 };
 

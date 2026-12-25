@@ -255,6 +255,8 @@ reproduce them with today's firmware, add `--no-sel`.
   `results/fwsim_supply_step.npz`, which `run.py` reads.
 - `build.py`: compiles `build/libfwsim.so` (also done on demand). `EQPROP_FW_SRC` points it at
   another firmware copy.
+  `--function=AND` (or OR, NAND) sets SW1/SW2 to the position that picks that function; the
+  default is XOR, both at 0. Each run is judged against the function the switches should pick.
 - `board1.py`, `board1_run.py`, `settle_trip.py`: part 4.
 - About 1.7 s of computer time per simulated board.
 
@@ -330,6 +332,36 @@ All 60 still hold ±10 °C. The gap between the firmware's 30 mV and the true ma
 comparator: its real thresholds sit up to about 12 mV from the nominal 163 / 132 mV (resistor
 tolerances and its own offset), and the firmware can't see them.
 
+## Four functions (firmware 0.6.0)
+
+Since 0.6.0, SW1 and SW2 pick what the firmware trains by where they sit when training starts:
+both 0 XOR, both 1 AND, only SW1 at 1 OR, only SW2 at 1 NAND. The unchanged firmware core ran each
+on the same 144 cases: boards 0 to 119 at their own 0–40 °C, and boards 0 to 11 again at 0 °C and
+at 40 °C, with the switch fight current of part 4. The function named in the log, the firmware's
+verdict and the LEDs the board model would light were all checked.
+
+| | XOR | AND | OR | NAND |
+|---|---|---|---|---|
+| POST pass, no WARN | 144 | 144 | 144 | 144 |
+| Trained, verdict matches LEDs | 144 / 144 | 144 / 144 | 144 / 144 | 144 / 144 |
+| Restarts used | 0 | 0 | 0 | 0 |
+| Epochs, median / 95th percentile / worst | 61 / 107 / 546 | 56 / 88 / 118 | 23 / 39 / 65 | 24 / 36 / 54 |
+| Calibration + training, median / worst | 104 / 958 s | 96 / 187 s | 38 / 104 s | 40 / 87 s |
+| Margin past the real comparator thresholds, median / smallest | 37.6 / 21.4 mV | 37.7 / 27.6 mV | 55.6 / 29.9 mV | 53.4 / 22.6 mV |
+| Runs under 30 mV of real margin | 28 | 8 | 1 | 1 |
+| Still right ±10 °C later | 144 | 144 | 144 | 144 |
+| Settle 17 ms picked (part 4) | 94 | 95 | 0 | 0 |
+
+None is less reliable than XOR, and OR and NAND learn in under half the epochs. XOR's two
+slowest runs (boards 38 and 35, 546 and 376 epochs) are also the two slowest of the same 120
+boards on 0.5.0 (187 and 298 epochs): slow, but never stalled long enough to restart. XOR as a
+whole is unchanged from 0.5.0 (median 61 epochs there, 60 here, both 120 / 120). OR and NAND
+always calibrate a 2 ms settle because their switches sit opposite ways (part 4). These are
+simulated boards; no real board has trained AND, OR or NAND yet.
+
+To reproduce: `python3 -m fwsim.run 120 0 results/and.json --function=AND`, then `12 0` with
+`--temp=0` and with `--temp=40`, and the same for the others.
+
 # Part 4: tuned to board 1 (first assembled board)
 
 Board 1 (Nano USB power, room temperature) passed its self-test with no
@@ -393,7 +425,8 @@ and the second passes: 10 ms, then 10 × 1.5 + 2 = 17 ms. Pump steps draw nothin
 SW3. The CAL lines should then read `settle_inputs` 0 ms and `settle_used` 2 ms. Both the same way
 again: 10 and 17 ms. If it stays at 10 ms with the switches opposite, it is some other slow path
 (for example an op-amp thermal tail or capacitor absorption); if it changes from run to run with
-the switches unchanged, it is noise.
+the switches unchanged, it is noise. (From firmware 0.6.0 the switches also pick the function, so
+opposite ways trains OR or NAND. The calibration is the same for every function.)
 
 ## Effect on training, and the firmware
 

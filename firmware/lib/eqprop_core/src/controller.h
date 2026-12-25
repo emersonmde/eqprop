@@ -14,12 +14,14 @@
 //   off while SW3 is held, then steady on at 3 s: the weights were wiped.
 //
 // SW3: a short press when not training starts training when it is let
-// go; a press during training stops it at once. Holding it for 3 s
-// (from idle, after a failed run, or on from a press that stopped
-// training) wipes the weights: fresh random weights on the pots and the
-// saved image made invalid (one EEPROM byte), so the board stays
-// untrained across power cycles until it trains again. Letting go after
-// a wipe does nothing.
+// go. Where SW1 and SW2 sit at that moment picks the function (board_map.h:
+// both 0 XOR, both 1 AND, only SW1 at 1 OR, only SW2 at 1 NAND); once
+// training is over they are the inputs again. A press during training
+// stops it at once. Holding it for 3 s (from idle, after a failed run, or
+// on from a press that stopped training) wipes the weights: fresh random
+// weights on the pots and the saved image made invalid (one EEPROM byte),
+// so the board stays untrained across power cycles until it trains again.
+// Letting go after a wipe does nothing.
 //
 // Button (repo docs/usability-revision.md): A6 read as analog; below 1/4
 // of full scale = pressed, above 3/4 = released, in between ignored; a
@@ -46,6 +48,7 @@ constexpr uint8_t kPollStepMs = 5;
 constexpr uint16_t kMaxEpochs = 3000;
 constexpr uint8_t kPassBlinks = 3;
 constexpr uint16_t kPassBlinkMs = 400;  // on, then off, each blink
+constexpr uint16_t kSwitchHigh = 512;  // of 1023: X1/X2 above this = 1 (levels 204 and 819)
 constexpr uint16_t kWipeHoldMs = 3000;  // hold SW3 this long to wipe the weights
 }  // namespace ui
 
@@ -83,7 +86,8 @@ class Controller : public TrainHooks {
   // Forget the weights: fresh random weights on the pots, saved image
   // made invalid, L steady on (untrained).
   void wipe(uint32_t seed);
-  // Calibrate, train from fresh weights, then save / show / infer.
+  // Read the function off the switches, calibrate, train it from fresh
+  // weights, then save / show / infer.
   TrainResult train(uint32_t seed);
 
   Mode mode() const { return mode_; }
@@ -100,6 +104,8 @@ class Controller : public TrainHooks {
 
  private:
   void showPass();
+  uint8_t switchFunction();
+  void sayFunction();
   void setLight(Light l);
   uint32_t seed();
   // What the press now held is for: none (held at power-on, or already

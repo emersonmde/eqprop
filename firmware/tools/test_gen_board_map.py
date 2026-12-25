@@ -77,7 +77,13 @@ class DescriptionCheckTest(unittest.TestCase):
         self.assertIn("two sources", self.broken(lambda b: setattr(b.weights[0], "b", "X2")))
 
     def test_sample_needs_one_bit_per_input(self):
-        self.assertIn("one 0/1 per input", self.broken(lambda b: setattr(b.samples[0], "bits", "0")))
+        self.assertIn("one 0/1 per input", self.broken(lambda b: setattr(b.functions[0].samples[0], "bits", "0")))
+
+    def test_functions_cover_every_switch_position_once(self):
+        self.assertIn("each of the 4", self.broken(lambda b: b.functions.pop()))
+        self.assertIn("functions on switches", self.broken(lambda b: setattr(b.functions[1], "switches", "00")))
+        self.assertIn("one 0/1 per input switch", self.broken(lambda b: setattr(b.functions[1], "switches", "1")))
+        self.assertIn("sample counts", self.broken(lambda b: b.functions[1].samples.pop()))
 
     def test_limits_come_from_network_h(self):
         lim = gen.limits()
@@ -101,7 +107,22 @@ class BoardFactsTest(unittest.TestCase):
 
     def test_sample_bits_put_the_first_input_in_bit_0(self):
         self.assertEqual(["0b00", "0b10", "0b01", "0b11"],
-                         [gen.sample_bits(BOARD, s) for s in BOARD.samples])
+                         [gen.sample_bits(BOARD, s) for s in BOARD.functions[0].samples])
+
+
+    def test_functions_are_what_their_names_say(self):
+        ops = {"XOR": lambda a, b: a ^ b, "AND": lambda a, b: a & b,
+               "OR": lambda a, b: a | b, "NAND": lambda a, b: 1 - (a & b)}
+        self.assertEqual({"00": "XOR", "11": "AND", "10": "OR", "01": "NAND"},
+                         {f.switches: f.name for f in BOARD.functions})
+        for f in BOARD.functions:
+            self.assertEqual({(a, b): 300 * ops[f.name](a, b) for a in (0, 1) for b in (0, 1)},
+                             {(int(s.bits[0]), int(s.bits[1])): s.target_mv for s in f.samples})
+
+    def test_function_tables_are_in_switch_order(self):
+        # The firmware uses the switch bits (first switch = bit 0) as the index.
+        _, source = gen.render(BOARD)
+        self.assertIn('kFunctionName[kNumFunctions][5] EQ_PROGMEM = {"XOR", "OR", "NAND", "AND"};', source)
 
 
 @unittest.skipUnless(repo_sim(), "eqprop repo not found (set EQPROP_REPO)")
@@ -144,10 +165,13 @@ class RepoMatchTest(unittest.TestCase):
         self.assertEqual((hi, lo), BOARD.divider_kohm)
 
     def test_dataset(self):
+        # The function for both switches at 0; the others aren't in the repo's model.
+        xor = BOARD.functions[0]
+        self.assertEqual(("XOR", "00"), (xor.name, xor.switches))
         body = self.xor[self.xor.index("XOR_DATASET = ["):]
-        rows = re.findall(r"make_inputs\((V_\w+), (V_\w+)\), ([\d.]+)\)", body)[:len(BOARD.samples)]
+        rows = re.findall(r"make_inputs\((V_\w+), (V_\w+)\), ([\d.]+)\)", body)[:len(xor.samples)]
         want = [("01"[a == "V_HIGH"] + "01"[b == "V_HIGH"], round(float(t) * 1000)) for a, b, t in rows]
-        self.assertEqual(want, [(s.bits, s.target_mv) for s in BOARD.samples])
+        self.assertEqual(want, [(s.bits, s.target_mv) for s in xor.samples])
 
     def test_weight_model(self):
         cls = re.search(r"class WeightParams:(.*?)@property", self.network, re.S).group(1)
@@ -168,7 +192,7 @@ class OtherLayoutTest(unittest.TestCase):
         b = copy.deepcopy(BOARD)
         b.name, b.ns, b.network_note = "AndVariant", "and_variant", "A 2-2-1 AND test layout"
         b.weights = [w for w in b.weights if w.a != "V_LOW"]
-        b.samples = [gen.Sample(bits, 300 if bits == "11" else 0) for bits in ("00", "01", "10", "11")]
+        b.functions = [f for f in b.functions if f.name == "AND"]  # one function: no picking
         gen.check(b)
         with tempfile.TemporaryDirectory() as d:
             # A copy of the core library with the variant's board map.
@@ -179,6 +203,7 @@ class OtherLayoutTest(unittest.TestCase):
                 with open(os.path.join(src, name), "w") as fh:
                     fh.write(text)
             self.assertIn("kWeights[14]", source)
+            self.assertIn("kSamples[4]", source)
             for f in sorted(os.listdir(src)):
                 if not f.endswith(".cpp"):
                     continue

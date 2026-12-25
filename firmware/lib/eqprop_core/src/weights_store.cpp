@@ -42,7 +42,7 @@ struct Cursor {
 };
 }  // namespace
 
-uint16_t networkId(const Network& net) {
+uint16_t networkId(const Network& net, uint8_t f) {
   uint16_t c = 0xFFFF;
   c = crc16(c, net.nInputs);
   c = crc16(c, net.nSources);
@@ -54,19 +54,19 @@ uint16_t networkId(const Network& net) {
   c = crcBytes(c, net.nodes, sizeof(NetNode) * net.nNodes);
   c = crcBytes(c, net.weights, sizeof(NetWeight) * net.nWeights);
   c = crcBytes(c, net.pumps, sizeof(Pump) * net.nPumps);
-  c = crcBytes(c, net.samples, sizeof(Sample) * net.nSamples);
+  c = crcBytes(c, net.samples + f * net.nSamples, sizeof(Sample) * net.nSamples);
   return c;
 }
 
 uint16_t WeightStore::size() const { return 2 + 1 + 1 + 2 + 2 * net_.nWeights + 2 + 1 + 2 + 4 * net_.nPumps + 2; }
 
-void WeightStore::save(const uint16_t* taps, const Calibration& cal) {
+void WeightStore::save(const uint16_t* taps, const Calibration& cal, uint8_t f) {
   Cursor c(hal_, store::kBase);
   c.put8('E');
   c.put8('Q');
   c.put8(store::kVersion);
   c.put8(net_.nWeights);
-  c.put16(networkId(net_));
+  c.put16(networkId(net_, f));
   for (uint8_t k = 0; k < net_.nWeights; k++) c.put16(taps[k]);
   c.put16(cal.settleMs);
   c.put8(cal.navg);
@@ -79,7 +79,7 @@ void WeightStore::save(const uint16_t* taps, const Calibration& cal) {
 
 void WeightStore::clear() { hal_.eepromWrite(store::kBase, 0); }
 
-store::Status WeightStore::load(uint16_t* taps, Calibration& cal) {
+store::Status WeightStore::load(uint16_t* taps, Calibration& cal, uint8_t& f) {
   bool blank = true;
   for (uint16_t i = 0; i < size(); i++) {
     if (hal_.eepromRead(store::kBase + i) != 0xFF) {
@@ -91,7 +91,13 @@ store::Status WeightStore::load(uint16_t* taps, Calibration& cal) {
   Cursor c(hal_, store::kBase);
   if (c.get8() != 'E' || c.get8() != 'Q') return store::kBadMarker;
   if (c.get8() != store::kVersion) return store::kBadVersion;
-  if (c.get8() != net_.nWeights || c.get16() != networkId(net_)) return store::kOtherNetwork;
+  if (c.get8() != net_.nWeights) return store::kOtherNetwork;
+  // The ID says which function the weights are for.
+  uint16_t id = c.get16();
+  uint8_t fn = 0;
+  while (id != networkId(net_, fn)) {
+    if (++fn >= net_.nFunctions) return store::kOtherNetwork;
+  }
   uint16_t t[kMaxNetWeights];
   for (uint8_t k = 0; k < net_.nWeights; k++) t[k] = c.get16();
   Calibration got = cal;
@@ -111,6 +117,7 @@ store::Status WeightStore::load(uint16_t* taps, Calibration& cal) {
   }
   for (uint8_t k = 0; k < net_.nWeights; k++) taps[k] = t[k];
   cal = got;
+  f = fn;
   return store::kOk;
 }
 

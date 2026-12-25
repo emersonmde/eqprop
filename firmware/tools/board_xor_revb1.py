@@ -19,7 +19,16 @@ Where the facts come from:
     strength come from the schematic (docs/firmware.md and docs/kicad/*.md),
     because the Python Network has no board details.
 """
-from gen_board_map import Board, Pot, Dac, Source, Node, Weight, Pump, Sample
+from gen_board_map import Board, Pot, Dac, Source, Node, Weight, Pump, Sample, Function
+
+
+def truth(outputs):
+    """Samples for a function of X1 and X2. outputs: its answers for inputs
+    00, 01, 10, 11 (X1 then X2); 1 is a 300 mV target, 0 is 0 mV. The order
+    is the repo's XOR_DATASET."""
+    return [Sample(bits, 300 if out == "1" else 0)
+            for bits, out in zip(("00", "01", "10", "11"), outputs)]
+
 
 BOARD = Board(
     name="XorRevB1",
@@ -95,12 +104,14 @@ BOARD = Board(
         Pump("YN", dac="B", sign=-1),
     ],
 
-    # XOR_DATASET in the repo's order; bits are written X1 then X2.
-    samples=[
-        Sample("00", 0),
-        Sample("01", 300),
-        Sample("10", 300),
-        Sample("11", 0),
+    # What SW3 trains, picked by where SW1 and SW2 sit (written X1 then X2)
+    # when training starts. XOR is the repo's XOR_DATASET, and its samples
+    # must stay as they are: the ID stored with saved weights covers them.
+    functions=[
+        Function("XOR", switches="00", samples=truth("0110")),
+        Function("OR", switches="10", samples=truth("0111")),
+        Function("NAND", switches="01", samples=truth("1110")),
+        Function("AND", switches="11", samples=truth("0001")),
     ],
 
     # Comparator U18 thresholds on PRED (the green LEDs), mV.

@@ -4,9 +4,11 @@
 // see what a run looks like before the boards arrive.
 //
 // Build and run from firmware/ (needs only g++): see README, "Training
-// log". Arguments: [runs] [ADC noise in LSB] [seed].
+// log". Arguments: [runs] [ADC noise in LSB] [seed] [switches, X1 then X2].
+// The switches pick the function: 00 XOR (default), 11 AND, 10 OR, 01 NAND.
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "board_map.h"
 #include "controller.h"
@@ -21,11 +23,15 @@ int main(int argc, char** argv) {
   sim::Config c;
   if (argc > 2) c.adcNoiseLsb = atof(argv[2]);
   if (argc > 3) c.seed = static_cast<uint32_t>(atoi(argv[3]));
+  if (argc > 4 && strlen(argv[4]) == 2) {
+    c.switchX1 = argv[4][0] == '1';
+    c.switchX2 = argv[4][1] == '1';
+  }
   sim::Board b(c);
   Network net = loadP(&kBoardNetwork);
   Trainer trainer(b);
   Controller app(b, trainer, net);
-  b.println("EQPROP,firmware,0.4.0,simulated board");
+  b.println("EQPROP,firmware,0.6.0,simulated board");
   PostResult post = SelfTest(b).run();
   if (post.passed()) {
     app.begin(post);

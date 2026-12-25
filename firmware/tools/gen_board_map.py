@@ -84,6 +84,15 @@ class Sample:
 
 
 @dataclass
+class Function:
+    """One thing the board can be trained to do, and the input switch
+    positions that pick it when training starts."""
+    name: str       # printed on the serial log, "XOR"
+    switches: str   # in input order, "10" = first switch 1, second 0
+    samples: List[Sample]
+
+
+@dataclass
 class Board:
     name: str           # C++ board type, "XorRevB1"
     ns: str             # namespace for its tables, "xor_revb1"
@@ -98,7 +107,7 @@ class Board:
     nodes: List[Node]
     weights: List[Weight]
     pumps: List[Pump]
-    samples: List[Sample]
+    functions: List[Function]  # one, or one for every switch position
     class_high_mv: int
     class_low_mv: int
     r_series: float
@@ -163,7 +172,17 @@ def check(b):
     need(1 <= len(b.nodes) <= lim["kMaxNodes"], "1 to %d nodes" % lim["kMaxNodes"])
     need(1 <= len(b.weights) <= lim["kMaxNetWeights"], "1 to %d weights" % lim["kMaxNetWeights"])
     need(1 <= len(b.pumps) <= lim["kMaxPumps"], "1 to %d pumps" % lim["kMaxPumps"])
-    need(1 <= len(b.samples) <= lim["kMaxSamples"], "1 to %d samples" % lim["kMaxSamples"])
+    need(len(b.functions) in (1, 1 << len(b.inputs)),
+         "1 function, or one for each of the %d switch positions" % (1 << len(b.inputs)))
+    unique([f.name for f in b.functions], "functions")
+    unique([f.switches for f in b.functions], "functions on switches")
+    for f in b.functions:
+        need(re.fullmatch(r"\w+", f.name), "function name %r must be letters and digits" % f.name)
+        need(re.fullmatch("[01]{%d}" % len(b.inputs), f.switches),
+             "function %s needs one 0/1 per input switch" % f.name)
+        need(1 <= len(f.samples) <= lim["kMaxSamples"],
+             "function %s: 1 to %d samples" % (f.name, lim["kMaxSamples"]))
+        need(len(f.samples) == len(b.functions[0].samples), "functions with different sample counts")
     terminals = [s.name for s in b.sources] + [n.name for n in b.nodes]
     unique(terminals, "terminals")
     for t in terminals:
@@ -196,11 +215,12 @@ def check(b):
         need(p.node in nodes, "pump on unknown node %s" % p.node)
         need(p.dac in ("A", "B"), "pump DAC channel must be A or B")
         need(p.sign in (-1, 1), "pump sign must be +1 or -1")
-    unique([s.bits for s in b.samples], "samples with inputs")
-    for s in b.samples:
-        need(re.fullmatch("[01]{%d}" % len(b.inputs), s.bits),
-             "sample %r needs one 0/1 per input" % s.bits)
-        need(-32768 <= s.target_mv <= 32767, "sample target out of int16 range")
+    for f in b.functions:
+        unique([s.bits for s in f.samples], "samples with inputs")
+        for s in f.samples:
+            need(re.fullmatch("[01]{%d}" % len(b.inputs), s.bits),
+                 "sample %r needs one 0/1 per input" % s.bits)
+            need(-32768 <= s.target_mv <= 32767, "sample target out of int16 range")
     need(b.class_high_mv > b.class_low_mv, "class_high_mv must be above class_low_mv")
     need(0 < b.max_tap <= 65535, "max_tap out of range")
     need(0 <= b.adc_address <= 0x7F, "I2C address out of range")
@@ -214,12 +234,13 @@ def flt(x):
     return repr(float(x)) + "f"
 
 
+def bits_value(bits):
+    """Input bits as the firmware holds them: first input in bit 0."""
+    return sum(1 << i for i, c in enumerate(bits) if c == "1")
+
+
 def sample_bits(b, s):
-    v = 0
-    for i, c in enumerate(s.bits):
-        if c == "1":
-            v |= 1 << i
-    return "0b" + format(v, "0%db" % len(b.inputs))
+    return "0b" + format(bits_value(s.bits), "0%db" % len(b.inputs))
 
 
 def rows(pairs, indent="    "):
@@ -238,6 +259,10 @@ def render(b, desc="tools/board_xor_revb1.py"):
     ndev = len(b.pots) + 1
     pot_w = max(len(p.ref) for p in b.pots) + 1
     node_w = max(len(n.name) for n in b.nodes) + 1
+    # In switch order, so the switch bits are the index.
+    funcs = sorted(b.functions, key=lambda f: bits_value(f.switches))
+    fn_w = max(len(f.name) for f in funcs) + 1
+    nsamp = len(funcs[0].samples)
     hi, lo = b.divider_kohm
     tot = hi + lo
 
@@ -268,6 +293,10 @@ def render(b, desc="tools/board_xor_revb1.py"):
     h.append("enum Node : uint8_t { %s };\n" % ", ".join("k%s = %d" % (n.name, i) for i, n in enumerate(b.nodes)))
     h.append("constexpr uint8_t kNumNodes = %d;\n" % len(b.nodes))
     h.append("extern const char kNodeName[kNumNodes][%d] EQ_PROGMEM;  // read with FlashStr{kNodeName[i]}\n" % node_w)
+    h.append("// Functions the board can train, indexed by the input switches when training\n"
+             "// starts (bit 0 = first input).\n")
+    h.append("constexpr uint8_t kNumFunctions = %d;\n" % len(funcs))
+    h.append("extern const char kFunctionName[kNumFunctions][%d] EQ_PROGMEM;\n" % fn_w)
     h.append("constexpr uint8_t kAdsAddress = 0x%02X;\n\n" % b.adc_address)
     h.append("// MCP4822 channel of each pump (0 = A, 1 = B). Each Howland pump sources\n"
              "// %g uA per volt of DAC output into its node; %g mV per DAC code.\n" % (b.pump_ua_per_v, b.dac_mv_per_code))
@@ -283,14 +312,14 @@ def render(b, desc="tools/board_xor_revb1.py"):
     h.append("extern const NetNode kNodes[%d] EQ_PROGMEM;\n" % len(b.nodes))
     h.append("extern const NetWeight kWeights[%d] EQ_PROGMEM;\n" % len(b.weights))
     h.append("extern const Pump kPumps[%d] EQ_PROGMEM;\n" % len(b.pumps))
-    h.append("extern const Sample kSamples[%d] EQ_PROGMEM;\n" % len(b.samples))
+    h.append("extern const Sample kSamples[%d] EQ_PROGMEM;  // each function's in turn\n" % (len(funcs) * nsamp))
     h.append("}  // namespace %s\n\n" % b.ns)
     h.append("// %s, as a board type (network.h).\n"
              "// Every size and constant is known to the compiler, so the trainer\n"
              "// built for it folds them into the code.\n" % b.network_note)
     h.append("struct %s {\n  static constexpr Network net() {\n    return Network{\n" % b.name)
-    h.append("        %d, %d, %d, %d, %d, %d,  // inputs, sources, nodes, weights, pumps, samples\n"
-             % (len(b.inputs), len(b.sources), len(b.nodes), len(b.weights), len(b.pumps), len(b.samples)))
+    h.append("        %d, %d, %d, %d, %d, %d, %d,  // inputs, sources, nodes, weights, pumps, samples, functions\n"
+             % (len(b.inputs), len(b.sources), len(b.nodes), len(b.weights), len(b.pumps), nsamp, len(funcs)))
     h.append("        {0}::kSources, {0}::kNodes, {0}::kWeights,\n        {0}::kPumps, {0}::kSamples,\n".format(b.ns))
     h.append("        kVLowRatio, kVHighRatio,\n")
     h.append("        %d, %d,  // class thresholds on the prediction, mV\n" % (b.class_high_mv, b.class_low_mv))
@@ -305,7 +334,9 @@ def render(b, desc="tools/board_xor_revb1.py"):
     c.append(banner)
     c.append("#include \"board_map.h\"\n\n#include \"drivers.h\"\n\nnamespace eqprop {\n\n")
     c.append("const char kPotName[kNumPots][%d] EQ_PROGMEM = {%s};\n" % (pot_w, ", ".join('"%s"' % p.ref for p in b.pots)))
-    c.append("const char kNodeName[kNumNodes][%d] EQ_PROGMEM = {%s};\n\n" % (node_w, ", ".join('"%s"' % n.name for n in b.nodes)))
+    c.append("const char kNodeName[kNumNodes][%d] EQ_PROGMEM = {%s};\n" % (node_w, ", ".join('"%s"' % n.name for n in b.nodes)))
+    c.append("const char kFunctionName[kNumFunctions][%d] EQ_PROGMEM = {%s};\n\n"
+             % (fn_w, ", ".join('"%s"' % f.name for f in funcs)))
     c.append("// ---------------- %s ----------------\n//\n" % b.network_note)
     c.append("// Terminals: %s.\n" % ", ".join("%d %s" % (i, t) for i, t in enumerate(terms)))
     c.append("// The sizes and constants are in %s::net() (board_map.h).\n" % b.name)
@@ -334,9 +365,9 @@ def render(b, desc="tools/board_xor_revb1.py"):
     c.append("};\n")
     c.append("// Prediction = %s.\n" % " ".join(
         ("+ " if p.sign > 0 else "- ") + p.node for p in b.pumps).lstrip("+ "))
-    c.append("const Sample kSamples[%d] EQ_PROGMEM = {\n" % len(b.samples))
+    c.append("const Sample kSamples[%d] EQ_PROGMEM = {\n" % (len(funcs) * nsamp))
     c.append(rows([("{%s, %d}," % (sample_bits(b, s), s.target_mv),
-                    "%s = %s" % ("".join(b.inputs), s.bits)) for s in b.samples]))
+                    "%s, %s = %s" % (f.name, "".join(b.inputs), s.bits)) for f in funcs for s in f.samples]))
     c.append("};\n}  // namespace %s\n\n" % b.ns)
     c.append("// The same description as a flash struct, for code that takes the network\n"
              "// at run time (self-test, EEPROM store, simulator).\n"

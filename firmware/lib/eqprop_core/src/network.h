@@ -70,6 +70,10 @@ struct Sample {
 
 struct Network {
   uint8_t nInputs, nSources, nNodes, nWeights, nPumps, nSamples;
+  // Functions the board can train: 1, or one for each position of the input
+  // switches (bit 0 = first input), which is then the function's index.
+  // Function f's samples are samples[f * nSamples] onwards.
+  uint8_t nFunctions;
   const Source* sources;    // flash
   const NetNode* nodes;     // flash
   const NetWeight* weights;  // flash

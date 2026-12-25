@@ -20,8 +20,10 @@ results pair with the Python trainer's runs (mc_train.py real_fixed).
 
 Usage (from sim/realistic):
   python3 -m fwsim.run [n_boards] [first] [out.json] [--temp=C] [--noiseless] [--no-sel]
-                      [--supply-white=V]
+                      [--supply-white=V] [--function=XOR|AND|OR|NAND]
   --no-sel leaves out the current the Nano draws driving MUX_A/B against SW1/SW2 (README part 4).
+  --function sets SW1/SW2 to the positions that pick that function (default XOR, both 0). The
+  firmware reads the function off the switches itself; results are judged against FUNCTIONS below.
 """
 
 import ctypes as C
@@ -37,13 +39,23 @@ import numpy as np
 from board_model.parts import sample_board, ADC_NOISE_860SPS
 from board_model.hardware import SimHardware
 from board_model.board import BoardPhysics
-from board_model.firmware_model import evaluate, true_zero_code, PATTERNS
+from board_model.firmware_model import evaluate, true_zero_code
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from fwsim.build import LIB, ensure_built  # noqa: E402
 FSR = [6.144, 4.096, 2.048, 1.024, 0.512, 0.256, 0.256, 0.256]
 NODE_KEYS = ("H1", "H2", "YP", "YN")
+# What the firmware should train for each position of (SW1, SW2), written out here so that the
+# firmware's own tables aren't their own judge.
+FUNCTIONS = {(0, 0): ("XOR", lambda a, b: a ^ b), (1, 1): ("AND", lambda a, b: a & b),
+             (1, 0): ("OR", lambda a, b: a | b), (0, 1): ("NAND", lambda a, b: 1 - (a & b))}
 DIFF = {0: (0, 1), 1: (0, 3), 2: (1, 3), 3: (2, 3)}
+
+
+def patterns_for(sw):
+    """(inputs, target volts) for the function the switches pick, in the firmware's case order."""
+    fn = FUNCTIONS[tuple(sw)][1]
+    return [((a, b), 0.3 * fn(a, b)) for a in (0, 1) for b in (0, 1)]
 
 
 class FwState(C.Structure):
@@ -293,7 +305,7 @@ def run_board(i, temp=None, vcc=None, noise=True, supply=True, settle=True, log_
     secs = time.time() - t0
     if ab.error:
         raise RuntimeError(f"board {i}: callback error {ab.error}")
-    out = summarize(i, ab, res, rc, secs, keep_lines)
+    out = summarize(i, ab, res, rc, secs, keep_lines, sw)
     return (out, ab) if return_board else out
 
 
@@ -319,7 +331,7 @@ def parse_lines(lines):
     return post, cal, epochs, restarts, done, t_mode, t_cases, t_done
 
 
-def summarize(i, ab, res, rc, secs, keep_lines):
+def summarize(i, ab, res, rc, secs, keep_lines, sw=(0, 0)):
     post, cal, epochs, restarts, done, t_mode, t_cases, t_done = parse_lines(ab.lines)
     ph = ab.ph
     out = dict(i=i, temp=ab.temp, vcc=ab.vcc, rc=rc, sim_secs=secs,
@@ -344,6 +356,9 @@ def summarize(i, ab, res, rc, secs, keep_lines):
                noise_uv=res.noise_uv, codes_per_ua=list(res.codes_per_ua), rail_uv=res.rail_uv,
                epochs=len(epochs), restarts=len(restarts), done=done,
                restart_at=[int(s.split(",")[2]) for _, s in ab.lines if s.startswith("TRAIN,restart")])
+    patterns = patterns_for(sw)
+    out["function"] = next((s.split(",")[1] for _, s in ab.lines if s.startswith("FUNCTION,")), None)
+    out["function_ok"] = out["function"] == FUNCTIONS[tuple(sw)][0]
     fw_pass = bool(done and ",PASS" in done)
     out["fw_pass"] = fw_pass
     out["fw_result"] = done.split(",")[3] if done else None
@@ -356,11 +371,11 @@ def summarize(i, ab, res, rc, secs, keep_lines):
     out["t_total_s"] = res.t_end_us * 1e-6
     # truth: what the LEDs show with the final taps, pumps at the firmware's zero codes
     taps = np.array(list(res.taps))
-    ev = evaluate(ph, taps, (res.dac_zero[0], res.dac_zero[1]))
+    ev = evaluate(ph, taps, (res.dac_zero[0], res.dac_zero[1]), patterns=patterns)
     out["true_ok"] = bool(ev["ok"])
     out["true_preds_mv"] = [round(p * 1e3, 1) for p in ev["preds"]]
     up, dn = ev["thr_up"], ev["thr_dn"]
-    m = [(p - up) if t > 0.15 else (dn - p) for p, (_, t) in zip(ev["preds"], PATTERNS)]
+    m = [(p - up) if t > 0.15 else (dn - p) for p, (_, t) in zip(ev["preds"], patterns)]
     out["true_margin_mv"] = round(min(m) * 1e3, 1)
     out["thr_up_mv"], out["thr_dn_mv"] = round(up * 1e3, 1), round(dn * 1e3, 1)
     # last measured epoch's predictions (what the firmware believed)
@@ -371,7 +386,7 @@ def summarize(i, ab, res, rc, secs, keep_lines):
     drift = {}
     for dT in (-10, 10):
         ph2 = BoardPhysics(ab.b, ab.temp + dT, ab.vcc)
-        drift[f"T{dT:+d}"] = bool(evaluate(ph2, taps, (res.dac_zero[0], res.dac_zero[1]))["ok"])
+        drift[f"T{dT:+d}"] = bool(evaluate(ph2, taps, (res.dac_zero[0], res.dac_zero[1]), patterns=patterns)["ok"])
     out["drift_ok"] = drift
     if keep_lines:
         out["lines"] = ab.lines
@@ -399,6 +414,8 @@ def main():
             kw["noise"] = False
         if a == "--no-sel":   # leave out the MUX_A/B fight current (part 3's model)
             kw["sel_current"] = False
+        if a.startswith("--function="):
+            kw["sw"] = next(sw for sw, (name, _) in FUNCTIONS.items() if name == a.split("=")[1].upper())
         if a.startswith("--supply-white="):   # volts rms per conversion (default 0.3e-3)
             kw["extras"] = dict(kw.get("extras", {}), supply_white=float(a.split("=")[1]))
     t0 = time.time()
@@ -412,7 +429,7 @@ def main():
             continue
         print(r["i"], f"{r['temp']:.0f}C post={'pass' if r['post_passed'] else 'FAIL'} warn={r['post_warn_count']}",
               f"settle={r.get('settle_ms')} navg={r.get('navg')} nudge={r.get('nudge_na')}",
-              f"epochs={r.get('epochs')} restarts={r.get('restarts')} fw={r.get('fw_result')} true={r.get('true_ok')}",
+              f"{r.get('function')} epochs={r.get('epochs')} restarts={r.get('restarts')} fw={r.get('fw_result')} true={r.get('true_ok')}",
               f"train={r.get('t_train_s', 0):.0f}s")
 
 

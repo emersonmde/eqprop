@@ -1,4 +1,4 @@
-EQPROP,firmware,0.4.0,simulated board
+EQPROP,firmware,0.6.0,simulated board
 POST,0,start,,,,,INFO
 POST,1,rail_bandgap,5.001,4.300,5.600,V,PASS
 POST,2,adc_ack_0x48,1,1,1,bool,PASS
@@ -61,6 +61,7 @@ POST,7,adc_offset_yp_minus_yn,0.007,,,mV,INFO
 POST,0,result,0,0,0,code,PASS
 WEIGHTS,none,1
 MODE,training
+FUNCTION,XOR
 CAL,noise_H1,121,uV
 CAL,noise_H2,100,uV
 CAL,noise_YP,126,uV
@@ -122,6 +123,7 @@ TRAIN,done,45,PASS
 WEIGHTS,saved
 MODE,inference
 MODE,training
+FUNCTION,XOR
 CAL,noise_H1,129,uV
 CAL,noise_H2,102,uV
 CAL,noise_YP,79,uV
