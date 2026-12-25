@@ -24,7 +24,7 @@ Last updated: 2026-12-24. Read this before resuming fabrication, firmware, debug
 
 - Board 1's POWER LED (D_PWR1) stays off although +5V measures 4.9 V; board 2's lights. Not investigated.
 - Board 1 calibrated 10 ms input settling, board 2 0 ms. The realistic simulation points to the SW1/SW2 positions during calibration; unconfirmed (check in the bench record).
-- Not yet tested on hardware: supply extremes, temperature, SW3 edge cases (held, repeated, stop during training), training AND, OR or NAND, the two-board half adder, current draw, reference voltages by meter, oscilloscope stability checks, and power-cycle restore on board 2.
+- Not yet tested on hardware: supply extremes, temperature, SW3 edge cases (held, repeated, stop during training), training AND, OR or NAND, current draw, reference voltages by meter, oscilloscope stability checks, and power-cycle restore on board 2.
 
 ## Design constraints that must survive context resets
 

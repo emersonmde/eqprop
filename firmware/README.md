@@ -82,17 +82,6 @@ untrained.) The L LED works the same for every function. The serial log
 names the function in a `FUNCTION,<name>` line when training starts and
 when saved weights load.
 
-**Half adder with two boards.** Train one board with both switches at 0
-(XOR) and the other with both at 1 (AND). Then set the switches the same on
-both boards: the XOR board shows the sum and the AND board the carry.
-
-| X1 | X2 | Sum (XOR board) | Carry (AND board) |
-|---|---|---|---|
-| 0 | 0 | 0 | 0 |
-| 0 | 1 | 1 | 0 |
-| 1 | 0 | 1 | 0 |
-| 1 | 1 | 0 | 1 |
-
 The Nano reads the switches as X1 and X2 on A0 and A1, behind the input
 muxes, with its own drive of the muxes released first. The functions are in
 `tools/board_xor_revb1.py`.
